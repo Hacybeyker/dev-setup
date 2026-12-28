@@ -151,7 +151,7 @@ agents_ensure_agent_skills() {
     warn "$dir ya existe y no es un clon de agent-skills: no lo toco"
     summary_add ya "$dir (no es agent-skills: no se tocó)"
     return 0
-  elif run_cmd git clone "$(agent_skills_repo)" "$dir"; then
+  elif run_cmd git clone --quiet "$(agent_skills_repo)" "$dir"; then
     is_dry_run || summary_add instalado "agent-skills en $dir"
   else
     error "No se pudo clonar $(agent_skills_repo)"

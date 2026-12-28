@@ -7,10 +7,16 @@ can_prompt() {
   { : </dev/tty; } 2>/dev/null
 }
 
+# yes_no_hint <s|n>: cómo responder y qué hace Enter, dicho con palabras. La convención [S/n] y [s/N] (la
+# mayúscula es lo que hace Enter) no se explica sola y se lee como "hay que escribir esa letra".
+yes_no_hint() {
+  if [ "$1" = s ]; then printf '[s/n] (Enter = sí)'; else printf '[s/n] (Enter = no)'; fi
+}
+
 # ask_yes_no <pregunta> [s|n]: 0 si la respuesta es sí. Sin terminal devuelve el valor por defecto.
 ask_yes_no() {
   local question="$1" default="${2:-n}" hint answer
-  if [ "$default" = s ]; then hint="[S/n]"; else hint="[s/N]"; fi
+  hint="$(yes_no_hint "$default")"
   if ! can_prompt; then
     [ "$default" = s ]
     return
@@ -36,7 +42,7 @@ ask_text() {
     return 0
   fi
   while true; do
-    printf '  ? %s [%s] ' "$question" "$default" >/dev/tty
+    printf '  ? %s (Enter = %s) ' "$question" "$default" >/dev/tty
     read -r answer </dev/tty || answer=""
     [ -n "$answer" ] || answer="$default"
     if [ -z "$validator" ] || "$validator" "$answer"; then

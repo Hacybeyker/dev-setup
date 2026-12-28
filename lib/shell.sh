@@ -24,6 +24,20 @@ shell_block_content() {
   done
 }
 
+# shell_rc_defines <variable>: número de la primera línea del archivo de arranque, fuera del bloque de dev-setup,
+# que define esa variable (export VAR=... o VAR=...). Falla si ninguna lo hace.
+shell_rc_defines() {
+  local file
+  file="$(shell_rc_path)"
+  [ -f "$file" ] || return 1
+  awk -v begin="# >>> $SHELL_BLOCK_ID >>>" -v end="# <<< $SHELL_BLOCK_ID <<<" -v name="$1" '
+    $0 == begin { inside = 1; next }
+    $0 == end { inside = 0; next }
+    !inside && $0 ~ ("^[ \t]*(export[ \t]+)?" name "=") { print NR; found = 1; exit }
+    END { exit !found }
+  ' "$file"
+}
+
 warn_if_unsupported_shell() {
   case "${SHELL:-}" in
     */zsh | */bash) ;;

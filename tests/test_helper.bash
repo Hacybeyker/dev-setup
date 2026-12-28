@@ -66,10 +66,21 @@ if [ "$1" = -p ]; then
 fi
 exit 0
 STUB
+  # Como el real: sin -F (--failfast), si ningún JDK cumple -v devuelve otro de los instalados y termina bien.
   make_stub java_home <<'STUB'
-[ "$1" = -v ] || exit 1
-case " $FAKE_JDKS " in *" $2 "*) echo "/fake/jdk-$2"; exit 0 ;; esac
-exit 1
+printf 'java_home %s JAVA_HOME=%s\n' "$*" "${JAVA_HOME:-}" >>"$FAKE_LOG"
+failfast=0 version=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -F | --failfast) failfast=1 ;;
+    -v) version="$2"; shift ;;
+  esac
+  shift
+done
+[ -n "$FAKE_JDKS" ] || exit 1
+case " $FAKE_JDKS " in *" $version "*) echo "/fake/jdk-$version"; exit 0 ;; esac
+[ "$failfast" = 0 ] || exit 1
+echo "/fake/jdk-${FAKE_JDKS%% *}"
 STUB
   make_stub android <<'STUB'
 printf 'android %s\n' "$*" >>"$FAKE_LOG"
@@ -190,6 +201,28 @@ SCRIPT
 use_kotlin_lsp_brewfile() {
   grep '^brew "JetBrains/utils/kotlin-lsp"' "$REPO_ROOT/Brewfile" >"$BATS_TEST_TMPDIR/Brewfile"
   export DEV_SETUP_BREWFILE="$BATS_TEST_TMPDIR/Brewfile"
+}
+
+# hide_host_command <nombre>: quita del PATH de los tests un comando real de la máquina (por ejemplo, un ffmpeg
+# en /usr/bin), para probar el caso "no está instalado" en cualquier máquina. Cada carpeta del PATH que lo
+# tiene se cambia por una de enlaces a todo lo demás.
+hide_host_command() {
+  local name="$1" dir mirror new_path="" n=0 old_ifs="$IFS"
+  IFS=:
+  for dir in $PATH; do
+    if [ "$dir" != "$STUBS" ] && [ -e "$dir/$name" ]; then
+      n=$((n + 1))
+      mirror="$BATS_TEST_TMPDIR/host-bin-$name-$n"
+      mkdir -p "$mirror"
+      ln -s "$dir"/* "$mirror"/ 2>/dev/null || true
+      rm -f "$mirror/$name"
+      dir="$mirror"
+    fi
+    new_path="$new_path${new_path:+:}$dir"
+  done
+  IFS="$old_ifs"
+  export PATH="$new_path"
+  hash -r
 }
 
 # make_stub <nombre>: crea un comando falso en $STUBS con el cuerpo que llega por stdin.

@@ -6,7 +6,7 @@ setup() {
   load_libs
   # Aquí trace_processor no está instalado: se quita el falso que setup_env deja en el PATH.
   rm "$STUBS/trace_processor"
-  hash -r
+  hide_host_command trace_processor
   DEST="$HOME/.local/bin/trace_processor"
 }
 

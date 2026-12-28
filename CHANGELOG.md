@@ -6,6 +6,28 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- `dev-setup self-update`: pasa dev-setup a su última versión publicada, mostrando de cuál a cuál y con confirmación. Solo mueve un clon fijo en una versión y sin cambios locales, y nunca baja de versión; en una rama dice cómo actualizarla. `doctor`, `bootstrap` y `update` ya avisaban de la versión nueva: ahora el aviso apunta a este comando.
+- `install.sh` sobre un clon que ya existe: si está fijo en una versión anterior a la del instalador y no tiene cambios locales, ofrece pasarlo a ella (antes corría la versión vieja sin decirlo). Un clon en una rama, con cambios o más nuevo se sigue usando tal como está.
+- `doctor` dice qué JDK usa la terminal (la versión de `JAVA_HOME`) y, si no es el que propone dev-setup, qué línea del archivo de arranque lo define. También avisa si `JAVA_HOME` apunta a una carpeta que no existe, y si otro `ffmpeg` va antes en el `PATH` que el de dev-setup.
+- Aviso si un grupo se activa a mano sin el grupo del que depende (por ejemplo, `--with kotlin-lsp --without claude`, que instala el servidor sin el plugin que lo usa).
+
+### Changed
+
+- Las preguntas de sí o no dicen con palabras qué hace Enter (`[s/n] (Enter = sí)`), en vez de `[S/n]` y `[s/N]`, que se leía como "hay que escribir esa letra".
+- `bootstrap` y `update` ya no se detienen a mitad de camino: los cambios en tus archivos (`settings.json` de Claude Code, memoria de Android Studio y el bloque del shell) se proponen al final, juntos, cada uno con su diff y su confirmación.
+- Homebrew corre con `HOMEBREW_NO_ASK`: ya no detiene la instalación para confirmar dependencias ni la confianza de un tap ajeno. Antes de instalar `kotlin-lsp`, dev-setup avisa que viene del tap de JetBrains y que Homebrew confía solo en esa fórmula.
+- `bootstrap` y `update` ponen `~/.local/bin` en su `PATH` antes de correr los instaladores oficiales, para que no avisen que falta ni propongan editar el archivo de arranque del shell. Antes del primero, una línea aclara que no hay que seguir los pasos que sugieran (editar el `PATH`, `source`, abrir otra terminal).
+- Menos ruido: guardar las elecciones en `local.env` ocupa una línea en pantalla (el detalle queda en el log) y el clon de agent-skills ya no muestra el progreso de git.
+- Un JDK que ya existe se nombra por lo que es ("JDK 21 ya está instalado fuera de Homebrew"), no por la cask que no se instala.
+- El README y `install.sh` aclaran que el clon de `~/Claude/dev-setup` es la instalación, no una copia para contribuir.
+
+### Fixed
+
+- Un JDK de otra versión pasaba por el JDK 21: con solo un JDK 17 instalado, `bootstrap` daba Temurin 21 por presente y no lo instalaba, y `doctor` lo marcaba como instalado. `java_home -v 21` devuelve otro JDK y termina bien cuando ninguno cumple; ahora se usa con `-F`, también en la línea de `JAVA_HOME` del bloque del shell (que exportaba ese otro JDK). `update` propondrá el cambio del bloque.
+- Los tests de `ffmpeg` fallaban en una máquina con `ffmpeg` en `/usr/bin` (por ejemplo, en Linux): ahora lo ocultan del `PATH` de prueba.
+
 ## [1.5.0] - 2026-12-28
 
 ### Added

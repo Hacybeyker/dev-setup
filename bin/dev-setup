@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # dev-setup: instala, diagnostica y actualiza el entorno de desarrollo en macOS.
-# Uso: dev-setup <doctor|bootstrap|update> [opciones]. Ayuda: dev-setup --help
+# Uso: dev-setup <doctor|bootstrap|update|self-update> [opciones]. Ayuda: dev-setup --help
 set -euo pipefail
 
 # Raíz del repo aunque se invoque por un enlace (~/.local/bin/dev-setup).
@@ -18,9 +18,11 @@ resolve_root() {
 DEV_SETUP_ROOT="$(resolve_root)"
 readonly DEV_SETUP_ROOT
 
-# Homebrew sin ruido: dev-setup corre un solo `brew update` antes de instalar y no limpia ni da consejos en
-# cada comando.
-export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
+# Homebrew sin ruido ni preguntas: dev-setup corre un solo `brew update` antes de instalar y no limpia ni da
+# consejos en cada comando. HOMEBREW_NO_ASK quita sus dos confirmaciones (la de instalar dependencias y la de
+# confiar en la fórmula de un tap ajeno), que detendrían bootstrap a medias: lo que se instala ya lo eligió el
+# usuario al responder por cada grupo.
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1 HOMEBREW_NO_ASK=1
 
 # shellcheck source=lib/log.sh
 . "$DEV_SETUP_ROOT/lib/log.sh"
@@ -38,8 +40,9 @@ export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_H
 . "$DEV_SETUP_ROOT/lib/steps.sh"
 
 # Módulos en orden de ejecución. Cada uno puede definir <módulo>_doctor, _install, _update, _ask (preguntas
-# de bootstrap), _shell (las líneas que aporta al bloque del shell), _verify (comandos para comprobar lo
-# instalado) y _next_steps (lo que le toca al usuario).
+# de bootstrap), _configure (cambios en archivos del usuario, que piden confirmación: corren al final, juntos),
+# _shell (las líneas que aporta al bloque del shell), _verify (comandos para comprobar lo instalado) y
+# _next_steps (lo que le toca al usuario).
 DEV_SETUP_MODULES="system base android studio perfetto ffmpeg agents claude node ios accounts repos"
 for module in $DEV_SETUP_MODULES; do
   # shellcheck source=/dev/null
@@ -51,9 +54,10 @@ usage() {
 Uso: dev-setup <subcomando> [opciones]
 
 Subcomandos:
-  doctor      Diagnostica la máquina: qué hay, qué falta y qué choca. No cambia nada.
-  bootstrap   Instala y configura lo que falta. No reemplaza lo que ya existe.
-  update      Actualiza lo que gestiona dev-setup.
+  doctor       Diagnostica la máquina: qué hay, qué falta y qué choca. No cambia nada.
+  bootstrap    Instala y configura lo que falta. No reemplaza lo que ya existe.
+  update       Actualiza lo que gestiona dev-setup (tus herramientas, no dev-setup).
+  self-update  Pasa dev-setup a su última versión publicada.
 
 Opciones:
   --dry-run           Muestra lo que haría, sin cambiar nada.
@@ -97,6 +101,16 @@ run_modules() {
   done
 }
 
+# Los instaladores oficiales (Android CLI, Claude Code, testigo) dejan su comando en ~/.local/bin y, si esa
+# carpeta no está en el PATH, lo avisan o editan el archivo de arranque del shell. bootstrap y update la ponen
+# en el PATH de este proceso. doctor no: muestra la terminal tal como está.
+use_local_bin() {
+  case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+  esac
+}
+
 # Solo se instala en macOS. Los tests lo saltan con DEV_SETUP_SKIP_OS_CHECK=1.
 require_macos() {
   is_dry_run || [ "${DEV_SETUP_SKIP_OS_CHECK:-0}" = 1 ] || is_macos ||
@@ -106,6 +120,7 @@ require_macos() {
 cmd_doctor() {
   config_load
   config_apply_overrides
+  config_warn_orphans
   run_modules doctor
   shell_doctor
 }
@@ -119,8 +134,11 @@ cmd_bootstrap() {
   info "Siempre: Command Line Tools, Homebrew, jq, el comando dev-setup y el bloque del shell"
   config_ask_groups
   run_modules ask
+  config_warn_orphans
   config_save_groups
+  use_local_bin
   run_modules install
+  run_modules configure
   shell_apply
   finish
 }
@@ -130,10 +148,28 @@ cmd_update() {
   is_dry_run || log_init update
   config_load
   config_apply_overrides
+  config_warn_orphans
   config_save_groups
+  use_local_bin
   run_modules update
+  run_modules configure
   shell_apply
   finish
+}
+
+# self-update cambia el clon de versión. Termina con exit: después de mover el clon no se sigue leyendo este
+# archivo, que ya es el de la versión nueva.
+cmd_self_update() {
+  local status=0
+  is_dry_run || log_init self-update
+  system_self_update || status=$?
+  section "Listo"
+  if is_dry_run; then
+    info "Simulación: no se cambió nada"
+  else
+    info "Log: $DEV_SETUP_LOG_FILE"
+  fi
+  exit "$status"
 }
 
 # Cierre: resumen, comandos para verificar y lo que le toca al usuario. En --dry-run no hay nada que resumir.
@@ -158,7 +194,7 @@ main() {
   local command="" flag group
   while [ $# -gt 0 ]; do
     case "$1" in
-      doctor | bootstrap | update)
+      doctor | bootstrap | update | self-update)
         [ -z "$command" ] || die_usage "Solo se admite un subcomando"
         command="$1"
         ;;
@@ -196,7 +232,7 @@ main() {
     exit 2
   fi
   trap 'printf "\n"; warn "Interrumpido"; exit 130' INT
-  "cmd_$command"
+  "cmd_${command//-/_}"
 }
 
 main "$@"

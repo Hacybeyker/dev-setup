@@ -13,7 +13,7 @@ setup() {
   [[ "$output" == *"tool-external: instalado fuera de Homebrew"* ]]
   [[ "$output" == *"tool-missing: falta"* ]]
   [[ "$output" == *"app-external: instalado fuera de Homebrew"* ]]
-  [[ "$output" == *"jdk-external: instalado fuera de Homebrew"* ]]
+  [[ "$output" == *"jdk-external: ya hay un JDK 17 fuera de Homebrew, se respeta"* ]]
   [[ "$output" == *"app-optional: grupo ai-local desactivado"* ]]
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
 }
@@ -81,15 +81,51 @@ STUB
   [[ "$output" == *"==> Shell"* ]]
 }
 
-@test "dev-setup corre Homebrew sin auto update ni limpieza" {
+@test "dev-setup corre Homebrew sin auto update, limpieza, consejos ni confirmaciones" {
   make_stub brew <<'STUB'
-printf 'brew %s %s%s%s\n' "$1" "$HOMEBREW_NO_AUTO_UPDATE" "$HOMEBREW_NO_INSTALL_CLEANUP" "$HOMEBREW_NO_ENV_HINTS" >>"$FAKE_LOG"
+printf 'brew %s %s%s%s%s\n' "$1" "$HOMEBREW_NO_AUTO_UPDATE" "$HOMEBREW_NO_INSTALL_CLEANUP" "$HOMEBREW_NO_ENV_HINTS" "$HOMEBREW_NO_ASK" >>"$FAKE_LOG"
 [ "$1" != list ] || exit 1
 exit 0
 STUB
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  grep -qx 'brew install 111' "$FAKE_LOG"
+  grep -qx 'brew install 1111' "$FAKE_LOG"
+}
+
+@test "un JDK de otra version no pasa por el del Brewfile: falta y se instala" {
+  export FAKE_JDKS="11"
+  run "$DEV_SETUP" doctor
+  [[ "$output" == *"jdk-external: falta"* ]]
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  grep -qx 'brew install --cask jdk-external' "$FAKE_LOG"
+}
+
+@test "la deteccion del JDK usa java_home con -F y sin JAVA_HOME" {
+  export JAVA_HOME=/fake/jdk-11
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  grep -qx 'java_home -F -v 17 JAVA_HOME=' "$FAKE_LOG"
+  [ "$(grep -c '^java_home -v' "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "bootstrap nombra el JDK que ya existe, no la cask que no instala" {
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"JDK 17 ya está instalado fuera de Homebrew: se respeta y no se instala jdk-external"* ]]
+  [[ "$output" == *"      JDK 17 (fuera de Homebrew)"* ]]
+}
+
+@test "el bloque del shell solo exporta JAVA_HOME si hay un JDK de esa version" {
+  load_libs
+  [[ "$(base_shell)" == *'/usr/libexec/java_home -F -v 17 >/dev/null 2>&1; then export JAVA_HOME="$(/usr/libexec/java_home -F -v 17)"'* ]]
+}
+
+@test "al instalar de un tap ajeno a Homebrew avisa en que se confia" {
+  use_kotlin_lsp_brewfile
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"kotlin-lsp viene del tap JetBrains/utils, ajeno a Homebrew"* ]]
 }
 
 @test "base_verify lista los comandos de lo que se elige del Brewfile" {

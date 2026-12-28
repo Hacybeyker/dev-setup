@@ -22,6 +22,16 @@ quote_cmd() {
 }
 
 REMOTE_INSTALLER_ERROR=""
+REMOTE_INSTALLER_NOTED=0
+
+# Una sola vez por ejecución, antes del primer instalador oficial: varios terminan pidiendo editar el PATH,
+# correr source o abrir otra terminal, y eso contradice lo que dev-setup dice al final. Su salida no se oculta:
+# si un instalador preguntara algo, tiene que verse.
+remote_installer_note() {
+  [ "$REMOTE_INSTALLER_NOTED" = 0 ] || return 0
+  REMOTE_INSTALLER_NOTED=1
+  info "Si un instalador oficial te pide editar el PATH, correr source o abrir otra terminal, no hace falta: dev-setup lo deja listo y al final te dice lo que te toca"
+}
 
 url_host() { printf '%s' "$1" | sed -e 's|^[a-z]*://||' -e 's|/.*||'; }
 
@@ -62,6 +72,7 @@ run_remote_installer() {
     return 1
   fi
   rm -f "$errors"
+  remote_installer_note
   before="$(profile_checksums)"
   run_cmd env "$@" /bin/bash "$script" || status=$?
   after="$(profile_checksums)"

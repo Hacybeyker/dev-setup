@@ -82,3 +82,11 @@ setup() {
   [ "$status" -eq 0 ]
   ls "$HOME/Library/Logs/dev-setup/"dev-setup-bootstrap-*.log
 }
+
+@test "--help lista self-update, y el subcomando se reconoce" {
+  run "$DEV_SETUP" --help
+  [[ "$output" == *"self-update"* ]]
+  run "$DEV_SETUP" self-update --dry-run
+  [ "$status" -ne 2 ]
+  [[ "$output" == *"==> dev-setup"* ]]
+}

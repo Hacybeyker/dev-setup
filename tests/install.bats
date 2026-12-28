@@ -118,3 +118,86 @@ STUB
   [[ "$output" == *"solo instala en macOS"* ]]
   [ ! -e "$DEV_SETUP_DIR" ]
 }
+
+# publish_newer <tag>: publica en el origin falso una versión posterior a v9.9.9.
+publish_newer() {
+  printf '%s\n' "$1" >"$DEV_SETUP_REPO_URL/VERSION"
+  git -C "$DEV_SETUP_REPO_URL" add -A
+  git -C "$DEV_SETUP_REPO_URL" -c user.name=test -c user.email=test@example.com commit --quiet -m "$1"
+  git -C "$DEV_SETUP_REPO_URL" tag "$1"
+}
+
+# clone_pinned <tag>: un clon fijo en un tag, como lo deja este instalador.
+clone_pinned() {
+  git clone --quiet "$DEV_SETUP_REPO_URL" "$DEV_SETUP_DIR"
+  git -C "$DEV_SETUP_DIR" -c advice.detachedHead=false checkout --quiet "$1"
+}
+
+@test "al clonar dice que esa carpeta es la instalacion" {
+  run bash "$INSTALL"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Esa carpeta es la instalación"* ]]
+}
+
+@test "con --yes, pasa un clon fijo en una version anterior a la de este instalador" {
+  clone_pinned v9.9.9
+  publish_newer v9.9.10
+  export DEV_SETUP_REF=v9.9.10
+  run bash "$INSTALL" --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"dev-setup pasó de v9.9.9 a v9.9.10"* ]]
+  [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.10 ]
+  grep -qx 'dev-setup bootstrap --yes' "$FAKE_LOG"
+}
+
+@test "sin --yes ni terminal, deja el clon en su version y da el comando para cambiarla" {
+  clone_pinned v9.9.9
+  publish_newer v9.9.10
+  export DEV_SETUP_REF=v9.9.10
+  run bash "$INSTALL"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"en v9.9.9; este instalador es v9.9.10"* ]]
+  [[ "$output" == *"Se usa v9.9.9 tal como está. Para pasar a v9.9.10: git -C $DEV_SETUP_DIR fetch --tags"* ]]
+  [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.9 ]
+  grep -qx 'dev-setup bootstrap' "$FAKE_LOG"
+}
+
+@test "no cambia de version un clon con cambios locales, ni con --yes" {
+  clone_pinned v9.9.9
+  publish_newer v9.9.10
+  printf '# mio\n' >>"$DEV_SETUP_DIR/bin/dev-setup"
+  export DEV_SETUP_REF=v9.9.10
+  run bash "$INSTALL" --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"El clon tiene cambios locales: se usa v9.9.9 tal como está"* ]]
+  [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.9 ]
+  [ "$(tail -n 1 "$DEV_SETUP_DIR/bin/dev-setup")" = "# mio" ]
+}
+
+@test "un archivo sin versionar, como local.env, no impide pasar de version y se conserva" {
+  clone_pinned v9.9.9
+  publish_newer v9.9.10
+  printf 'DEV_SETUP_NODE=1\n' >"$DEV_SETUP_DIR/local.env"
+  export DEV_SETUP_REF=v9.9.10
+  run bash "$INSTALL" --yes
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.10 ]
+  [ "$(cat "$DEV_SETUP_DIR/local.env")" = "DEV_SETUP_NODE=1" ]
+}
+
+@test "no baja de version un clon mas nuevo que el instalador" {
+  publish_newer v9.9.10
+  clone_pinned v9.9.10
+  run bash "$INSTALL" --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"en v9.9.10, más nueva que este instalador (v9.9.9)"* ]]
+  [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.10 ]
+}
+
+@test "un clon ya en la version del instalador se usa sin preguntar" {
+  clone_pinned v9.9.9
+  run bash "$INSTALL"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"dev-setup v9.9.9 ya está en $DEV_SETUP_DIR"* ]]
+  grep -qx 'dev-setup bootstrap' "$FAKE_LOG"
+}

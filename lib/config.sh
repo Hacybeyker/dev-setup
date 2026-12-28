@@ -7,6 +7,8 @@ DEV_SETUP_GROUPS="android emulator ide github skills claude kotlin-lsp node ios 
 DEV_SETUP_GROUP_OVERRIDES=""
 # Otras claves que preguntó un módulo (<módulo>_ask) y se guardan en local.env.
 DEV_SETUP_ASKED_KEYS=""
+# Cuántas líneas de local.env cambió esta ejecución: en pantalla queda una sola línea, no una por clave.
+CONFIG_SAVED=0
 
 local_env_path() { printf '%s' "${DEV_SETUP_LOCAL_ENV:-$DEV_SETUP_ROOT/local.env}"; }
 
@@ -28,7 +30,7 @@ group_description() {
     github) printf 'GitHub CLI (gh)' ;;
     skills) printf 'skills HB de agent-skills y testigo, para pruebas E2E con Maestro' ;;
     claude) printf 'Claude Code, con sus plugins y su configuración' ;;
-    kotlin-lsp) printf 'servidor de lenguaje de Kotlin de JetBrains y el plugin kotlin-lsp de Claude Code que lo usa; descarga unos 370 MB y ocupa unos 1,2 GB' ;;
+    kotlin-lsp) printf 'servidor de lenguaje de Kotlin de JetBrains, de su tap de Homebrew (JetBrains/utils), y el plugin kotlin-lsp de Claude Code que lo usa; descarga unos 370 MB y ocupa unos 1,2 GB' ;;
     node) printf 'nvm, Node.js LTS y pnpm' ;;
     ios) printf 'revisa Xcode para el target iOS de KMP, sin instalar nada' ;;
     ai-local) printf 'LM Studio, para modelos locales' ;;
@@ -150,6 +152,20 @@ config_ask_groups() {
   fi
 }
 
+# Avisa de un grupo activado a mano (local.env o --with) mientras está desactivado el grupo del que depende:
+# por ejemplo, --with kotlin-lsp --without claude instala el servidor (1,2 GB) sin el plugin que lo usa.
+config_warn_orphans() {
+  local group var parent
+  for group in $DEV_SETUP_GROUPS; do
+    parent="$(group_parent "$group")"
+    [ -n "$parent" ] || continue
+    var="$(group_var "$group")"
+    if [ "${!var:-}" = 1 ] && ! group_enabled "$parent"; then
+      warn "El grupo '$group' está activado sin '$parent', del que depende: puede instalar algo que no vas a usar. Para quitarlo: --without $group"
+    fi
+  done
+}
+
 # Anota en el resumen los grupos que no se instalan.
 config_summary_skipped() {
   local group list=""
@@ -185,7 +201,8 @@ config_set() {
   fi
   run_cmd cp "$tmp" "$file"
   rm -f "$tmp"
-  ok "$key=$value guardado en $file"
+  log_to_file OK "$key=$value guardado en $file"
+  CONFIG_SAVED=$((CONFIG_SAVED + 1))
   summary_add configurado "tus elecciones en $(display_path "$file")"
 }
 
@@ -199,4 +216,7 @@ config_save_groups() {
   for key in $DEV_SETUP_ASKED_KEYS; do
     [ -z "${!key:-}" ] || config_set "$key" "${!key}"
   done
+  if [ "$CONFIG_SAVED" -gt 0 ]; then
+    ok "Tus elecciones quedaron guardadas en $(local_env_path)"
+  fi
 }

@@ -7,6 +7,9 @@
 # corre `dev-setup bootstrap`, que instala Homebrew y todo lo demás. Los argumentos pasan a
 # bootstrap: ... | bash -s -- --with node
 #
+# El clon es la instalación: el comando dev-setup corre desde esa carpeta. Si ya existe, se usa; si está fijo
+# en una versión más antigua que la de este instalador y no tiene cambios, ofrece pasarlo a ella.
+#
 # Opciones por variable de entorno:
 #   DEV_SETUP_DIR       carpeta del clon (por defecto ~/Claude/dev-setup)
 #   DEV_SETUP_REF       tag o rama que se clona (por defecto, la de este instalador)
@@ -25,7 +28,7 @@ main() {
   say "dev-setup: instalación inicial ($ref)"
   check_macos
   ensure_clt
-  ensure_clone "$repo_url" "$ref" "$dir"
+  ensure_clone "$repo_url" "$ref" "$dir" "$@"
   run_bootstrap "$dir" "$@"
 }
 
@@ -66,15 +69,81 @@ ensure_clt() {
   ok "Command Line Tools instaladas"
 }
 
-# Clona dev-setup. Si la carpeta ya es un clon de dev-setup, la usa tal como está; si es otra
-# cosa, no la toca.
+is_version() { printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; }
+
+# version_lt <a> <b>: a es menor que b (versiones X.Y.Z).
+version_lt() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" = "$1" ]
+}
+
+# ask_yes <pregunta> [argumentos de bootstrap...]: sí con --yes entre los argumentos; si no, pregunta en la
+# terminal, aunque este script llegue por un pipe (Enter = sí). Sin terminal es no.
+ask_yes() {
+  local question="$1" arg answer
+  shift
+  for arg in "$@"; do
+    case "$arg" in -y | --yes) return 0 ;; esac
+  done
+  [ "${DEV_SETUP_NONINTERACTIVE:-0}" != 1 ] || return 1
+  { : </dev/tty; } 2>/dev/null || return 1
+  printf '  ? %s [s/n] (Enter = sí) ' "$question" >/dev/tty
+  read -r answer </dev/tty || answer=""
+  case "$answer" in
+    [nN]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+# use_clone <ref> <carpeta> [argumentos de bootstrap...]: un clon que ya existe se usa tal como está, salvo
+# que esté fijo en una versión más antigua que la de este instalador y sin cambios locales: entonces ofrece
+# pasarlo a ella, porque quien corre el instalador de una versión espera esa versión. Nunca toca un clon en una
+# rama, con cambios locales o en una versión más nueva.
+use_clone() {
+  local ref="$1" dir="$2" current manual
+  shift 2
+  manual="git -C $dir fetch --tags && git -C $dir checkout $ref"
+  current="$(git -C "$dir" describe --tags --exact-match HEAD 2>/dev/null || true)"
+  if git -C "$dir" symbolic-ref -q HEAD >/dev/null 2>&1 || ! is_version "$current" || ! is_version "$ref"; then
+    ok "dev-setup ya está en $dir: se usa tal como está"
+    return 0
+  fi
+  if [ "$current" = "$ref" ]; then
+    ok "dev-setup $ref ya está en $dir"
+    return 0
+  fi
+  if ! version_lt "${current#v}" "${ref#v}"; then
+    ok "dev-setup ya está en $dir en $current, más nueva que este instalador ($ref): se usa tal como está"
+    return 0
+  fi
+  info "dev-setup ya está en $dir en $current; este instalador es $ref"
+  # Los archivos sin versionar (local.env, repos.txt) no cuentan: git checkout no los toca.
+  if [ -n "$(git -C "$dir" status --porcelain --untracked-files=no 2>/dev/null || true)" ]; then
+    info "El clon tiene cambios locales: se usa $current tal como está"
+    info "Para pasar a $ref, guárdalos o descártalos y corre: $manual"
+    return 0
+  fi
+  if ! ask_yes "¿Pasar dev-setup de $current a $ref?" "$@"; then
+    info "Se usa $current tal como está. Para pasar a $ref: $manual"
+    return 0
+  fi
+  if git -C "$dir" fetch --quiet --tags origin &&
+    git -C "$dir" -c advice.detachedHead=false checkout --quiet "$ref"; then
+    ok "dev-setup pasó de $current a $ref"
+  else
+    info "No se pudo pasar a $ref: se usa $current tal como está. A mano: $manual"
+  fi
+}
+
+# Clona dev-setup. Si la carpeta ya es un clon de dev-setup, la usa (ver use_clone); si es otra cosa, no la
+# toca.
 ensure_clone() {
   local repo_url="$1" ref="$2" dir="$3" origin existed=1
+  shift 3
   if [ -e "$dir/.git" ]; then
     origin="$(git -C "$dir" remote get-url origin 2>/dev/null || true)"
     case "$origin" in
       */dev-setup | */dev-setup.git | "$repo_url")
-        ok "dev-setup ya está en $dir: se usa tal como está"
+        use_clone "$ref" "$dir" "$@"
         return 0
         ;;
     esac
@@ -95,6 +164,7 @@ ensure_clone() {
     die "No existe la versión $ref en $repo_url"
   fi
   ok "dev-setup clonado en $dir"
+  info "Esa carpeta es la instalación: el comando dev-setup corre desde ahí. No la borres"
 }
 
 # bootstrap lee de la terminal aunque este script llegue por un pipe.
