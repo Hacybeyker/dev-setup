@@ -6,6 +6,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-28
+
 ### Added
 
 - Grupo `kotlin-lsp`, activado por defecto y que solo se pregunta con `claude`: instala con Homebrew (`JetBrains/utils/kotlin-lsp`) el servidor de lenguaje de JetBrains que necesita el plugin `kotlin-lsp` de Claude Code. Descarga unos 370 MB y ocupa unos 1,2 GB. Si `kotlin-lsp` ya está en el `PATH`, no lo reinstala.
@@ -110,7 +112,8 @@ Primera versión publicada.
 - Cambios seguros: nunca desinstala, borra, usa `--force` ni `sudo`. En los archivos de configuración solo agrega lo que falta, con respaldo, diff y confirmación. Todo queda en `~/Library/Logs/dev-setup/`.
 - Tests con bats-core y CI en Linux y en macOS con el Bash 3.2 del sistema.
 
-[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Hacybeyker/dev-setup/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.2.0...v1.3.0
