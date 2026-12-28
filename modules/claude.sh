@@ -157,6 +157,9 @@ claude_brew_cask() {
 }
 
 claude_installed_plugins() { "$1" plugin list --json </dev/null 2>/dev/null | jq -r '.[] | select(.scope == "user") | .id'; }
+claude_enabled_plugins() {
+  "$1" plugin list --json </dev/null 2>/dev/null | jq -r '.[] | select(.scope == "user" and .enabled != false) | .id'
+}
 claude_known_marketplaces() { "$1" plugin marketplace list --json </dev/null 2>/dev/null | jq -r '.[].name'; }
 
 claude_install_plugins() {
@@ -257,13 +260,35 @@ claude_update() {
 
 claude_verify() { printf '%s\n' 'claude --version'; }
 
+# Comando que un plugin necesita y no trae consigo: el servidor de lenguaje de los plugins de LSP.
+claude_plugin_binary() {
+  case "${1%%@*}" in
+    kotlin-lsp) printf kotlin-lsp ;;
+    *) return 1 ;;
+  esac
+}
+
+# claude_doctor_plugin_binary <plugin> [otra salida]: si el plugin necesita un comando, dice si está en el
+# PATH y, si falta, cómo instalarlo.
+claude_doctor_plugin_binary() {
+  local bin found hint
+  bin="$(claude_plugin_binary "$1")" || return 0
+  if found="$(command -v "$bin")"; then
+    ok "$bin en $found (lo usa $1)"
+  else
+    hint="$(brewfile_install_hint "$bin" || true)"
+    warn "$1 necesita $bin y no está en el PATH${hint:+: instálalo con $hint}${2:+; $2}"
+  fi
+}
+
 claude_doctor() {
-  local claude file markets="" installed="" name source group id
+  local claude file markets="" installed="" enabled="" name source group id
   section "Claude Code"
   if claude="$(claude_cmd)"; then
     ok "Claude Code $("$claude" --version </dev/null 2>/dev/null | head -n 1) en $claude"
     markets="$(claude_known_marketplaces "$claude" || true)"
     installed="$(claude_installed_plugins "$claude" || true)"
+    enabled="$(claude_enabled_plugins "$claude" || true)"
   else
     warn "Falta Claude Code"
   fi
@@ -289,10 +314,17 @@ claude_doctor() {
   while read -r id group <&3; do
     if [ -n "$group" ] && ! group_enabled "$group"; then
       info "$id: grupo $group desactivado"
-    elif in_lines "$id" "$installed"; then
+      # Uno que ya estaba activo (de antes de atarlo a su grupo, o puesto a mano) no funciona sin su comando.
+      if in_lines "$id" "$enabled"; then
+        claude_doctor_plugin_binary "$id" "o desactiva el plugin con claude plugin disable $id"
+      fi
+      continue
+    fi
+    if in_lines "$id" "$installed"; then
       ok "$id"
     else
       warn "$id: falta"
     fi
+    claude_doctor_plugin_binary "$id"
   done 3< <(list_entries "$(claude_data_dir)/plugins.txt")
 }

@@ -162,3 +162,57 @@ STUB
   [ "$status" -eq 1 ]
   [[ "$output" == *"No se pudo descargar"*"Homebrew/install"*"No se pudo instalar Homebrew"* ]]
 }
+
+@test "bootstrap instala kotlin-lsp de JetBrains con Homebrew y la segunda vez no lo reinstala" {
+  use_kotlin_lsp_brewfile
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  grep -qx 'brew install JetBrains/utils/kotlin-lsp' "$FAKE_LOG"
+  : >"$FAKE_LOG"
+  export FAKE_BREW_FORMULAE="JetBrains/utils/kotlin-lsp"
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"JetBrains/utils/kotlin-lsp ya está (Homebrew)"* ]]
+  [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "bootstrap no reinstala kotlin-lsp si ya esta en el PATH" {
+  use_kotlin_lsp_brewfile
+  make_stub kotlin-lsp <<'STUB'
+exit 0
+STUB
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"JetBrains/utils/kotlin-lsp ya está instalado fuera de Homebrew: se respeta"* ]]
+  [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "sin el grupo kotlin-lsp, o sin claude, no instala kotlin-lsp" {
+  use_kotlin_lsp_brewfile
+  run "$DEV_SETUP" bootstrap --without kotlin-lsp
+  [ "$status" -eq 0 ]
+  rm "$DEV_SETUP_LOCAL_ENV"
+  run "$DEV_SETUP" bootstrap --without claude
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "update con un local.env anterior y sin claude no avisa que falta kotlin-lsp" {
+  use_kotlin_lsp_brewfile
+  printf 'DEV_SETUP_CLAUDE=0\n' >"$DEV_SETUP_LOCAL_ENV"
+  run "$DEV_SETUP" update
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"kotlin-lsp: falta"* ]]
+  [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "brewfile_install_hint da el comando de Homebrew y, si es de un grupo, el de dev-setup" {
+  load_libs
+  DEV_SETUP_BREWFILE="$REPO_ROOT/Brewfile"
+  [ "$(brewfile_install_hint kotlin-lsp)" = "brew install JetBrains/utils/kotlin-lsp o dev-setup bootstrap --with kotlin-lsp" ]
+  DEV_SETUP_BREWFILE="$REPO_ROOT/tests/fixtures/Brewfile"
+  [ "$(brewfile_install_hint tool-missing-bin)" = "brew install tool-missing" ]
+  run brewfile_install_hint no-existe
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+}

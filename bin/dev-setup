@@ -74,22 +74,25 @@ die_usage() {
   exit 2
 }
 
-# Grupo del que depende cada módulo. Los demás corren siempre.
-module_group() {
+# Grupos de los que depende cada módulo: corre solo si están todos activados. Los demás corren siempre.
+# ffmpeg solo lo usa la skill hb-performance de agent-skills: sin el grupo skills no hace falta.
+module_groups() {
   case "$1" in
-    android | studio | perfetto | ffmpeg) printf android ;;
+    android | studio | perfetto) printf android ;;
+    ffmpeg) printf 'android skills' ;;
     agents) printf skills ;;
     claude | node | ios) printf '%s' "$1" ;;
   esac
 }
 
-# run_modules <acción>: corre <módulo>_<acción> en los módulos cuyo grupo está activado.
+# run_modules <acción>: corre <módulo>_<acción> en los módulos cuyos grupos están activados.
 run_modules() {
   local action="$1" module group
   for module in $DEV_SETUP_MODULES; do
     declare -F "${module}_${action}" >/dev/null || continue
-    group="$(module_group "$module")"
-    [ -z "$group" ] || group_enabled "$group" || continue
+    for group in $(module_groups "$module"); do
+      group_enabled "$group" || continue 2
+    done
     "${module}_${action}"
   done
 }

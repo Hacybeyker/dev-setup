@@ -9,7 +9,7 @@ setup() {
 @test "sin terminal, cada grupo queda con su valor por defecto" {
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  for key in ANDROID EMULATOR IDE GITHUB SKILLS CLAUDE; do grep -qx "DEV_SETUP_$key=1" "$DEV_SETUP_LOCAL_ENV"; done
+  for key in ANDROID EMULATOR IDE GITHUB SKILLS CLAUDE KOTLIN_LSP; do grep -qx "DEV_SETUP_$key=1" "$DEV_SETUP_LOCAL_ENV"; done
   for key in NODE IOS AI_LOCAL TERMINAL DEV_TOOLS; do grep -qx "DEV_SETUP_$key=0" "$DEV_SETUP_LOCAL_ENV"; done
 }
 
@@ -17,6 +17,30 @@ setup() {
   run "$DEV_SETUP" bootstrap --without android
   [ "$status" -eq 0 ]
   grep -qx 'DEV_SETUP_EMULATOR=0' "$DEV_SETUP_LOCAL_ENV"
+}
+
+@test "sin Claude Code tampoco se instala kotlin-lsp" {
+  run "$DEV_SETUP" bootstrap --without claude
+  [ "$status" -eq 0 ]
+  grep -qx 'DEV_SETUP_KOTLIN_LSP=0' "$DEV_SETUP_LOCAL_ENV"
+}
+
+@test "un grupo sin valor sigue al grupo del que depende, salvo que se elija" {
+  load_libs
+  group_enabled kotlin-lsp
+  DEV_SETUP_CLAUDE=0
+  ! group_enabled kotlin-lsp
+  DEV_SETUP_KOTLIN_LSP=1
+  group_enabled kotlin-lsp
+  DEV_SETUP_ANDROID=0
+  ! group_enabled emulator
+}
+
+@test "doctor muestra desactivado un grupo cuyo grupo padre lo esta" {
+  printf 'DEV_SETUP_CLAUDE=0\n' >"$DEV_SETUP_LOCAL_ENV"
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"kotlin-lsp: no (por defecto)"* ]]
 }
 
 @test "sin valor en local.env, un grupo usa su valor por defecto" {
@@ -116,5 +140,5 @@ setup() {
 @test "sin terminal dice que usa los valores por defecto" {
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Sin terminal para preguntar, se usan los valores por defecto. Activos: android, emulator, ide, github, skills, claude"* ]]
+  [[ "$output" == *"Sin terminal para preguntar, se usan los valores por defecto. Activos: android, emulator, ide, github, skills, claude, kotlin-lsp"* ]]
 }

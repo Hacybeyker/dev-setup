@@ -102,6 +102,7 @@ if [ "$1 ${2:-}" = "auth status" ]; then [ "${FAKE_GH_LOGGED_IN:-1}" = 1 ] || ex
 exit 0
 STUB
   # Claude Code: market-installed y plugin-installed ya están; engineering llega sincronizado de claude.ai.
+  # Los de FAKE_CLAUDE_DISABLED_PLUGINS están instalados pero desactivados.
   export FAKE_CLAUDE_MARKETPLACES="market-installed"
   export FAKE_CLAUDE_PLUGINS="plugin-installed@market-installed"
   make_stub claude <<'STUB'
@@ -111,7 +112,11 @@ if [ "${FAKE_CLAUDE_STRICT_STDIN:-0}" = 1 ] && [ -s /dev/stdin ]; then echo "cla
 case "$*" in
   "plugin list --json")
     printf '[{"id":"engineering@synced","scope":"synced","enabled":true}'
-    for id in $FAKE_CLAUDE_PLUGINS; do printf ',{"id":"%s","scope":"user","enabled":true}' "$id"; done
+    for id in $FAKE_CLAUDE_PLUGINS; do
+      enabled=true
+      case " ${FAKE_CLAUDE_DISABLED_PLUGINS:-} " in *" $id "*) enabled=false ;; esac
+      printf ',{"id":"%s","scope":"user","enabled":%s}' "$id" "$enabled"
+    done
     printf ']\n'
     ;;
   "auth status") [ "${FAKE_CLAUDE_LOGGED_IN:-1}" = 1 ] || exit 1 ;;
@@ -179,6 +184,12 @@ done
 [ -z "${FAKE_SKILLS_WARNING:-}" ] || echo "$FAKE_SKILLS_WARNING"
 SCRIPT
   chmod +x "$1/install.sh"
+}
+
+# use_kotlin_lsp_brewfile: un Brewfile de prueba con solo la entrada real de kotlin-lsp.
+use_kotlin_lsp_brewfile() {
+  grep '^brew "JetBrains/utils/kotlin-lsp"' "$REPO_ROOT/Brewfile" >"$BATS_TEST_TMPDIR/Brewfile"
+  export DEV_SETUP_BREWFILE="$BATS_TEST_TMPDIR/Brewfile"
 }
 
 # make_stub <nombre>: crea un comando falso en $STUBS con el cuerpo que llega por stdin.

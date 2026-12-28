@@ -200,3 +200,91 @@ STUB
   [ ! -e "$HOME/.claude/settings.json" ]
   [[ "$output" != *"claude auth login"* ]]
 }
+
+# with_kotlin_lsp_plugin: la lista de plugins de prueba con kotlin-lsp atado a su grupo, como en la real, y el
+# Brewfile con su entrada real.
+with_kotlin_lsp_plugin() {
+  cp -R "$REPO_ROOT/tests/fixtures/claude" "$BATS_TEST_TMPDIR/claude-data"
+  printf '%s\n' 'kotlin-lsp@market-installed kotlin-lsp' >>"$BATS_TEST_TMPDIR/claude-data/plugins.txt"
+  export DEV_SETUP_CLAUDE_DATA="$BATS_TEST_TMPDIR/claude-data"
+  use_kotlin_lsp_brewfile
+}
+
+@test "el plugin kotlin-lsp se instala solo con el grupo kotlin-lsp" {
+  with_kotlin_lsp_plugin
+  run "$DEV_SETUP" bootstrap --without kotlin-lsp
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'claude plugin install kotlin-lsp' "$FAKE_LOG")" -eq 0 ]
+  run "$DEV_SETUP" bootstrap --with kotlin-lsp
+  [ "$status" -eq 0 ]
+  grep -qx 'claude plugin install kotlin-lsp@market-installed --scope user' "$FAKE_LOG"
+}
+
+@test "doctor avisa como instalar kotlin-lsp si su grupo esta activo y falta el binario" {
+  with_kotlin_lsp_plugin
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"kotlin-lsp@market-installed: falta"* ]]
+  [[ "$output" == *"kotlin-lsp@market-installed necesita kotlin-lsp y no está en el PATH: instálalo con brew install JetBrains/utils/kotlin-lsp o dev-setup bootstrap --with kotlin-lsp"* ]]
+  [[ "$output" != *"claude plugin disable"* ]]
+  [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "doctor muestra donde esta el binario de kotlin-lsp" {
+  with_kotlin_lsp_plugin
+  make_stub kotlin-lsp <<'STUB'
+exit 0
+STUB
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"✔ kotlin-lsp en $STUBS/kotlin-lsp (lo usa kotlin-lsp@market-installed)"* ]]
+  [[ "$output" != *"necesita kotlin-lsp"* ]]
+}
+
+@test "sin el grupo kotlin-lsp, doctor avisa si el plugin sigue activo sin el binario" {
+  with_kotlin_lsp_plugin
+  export FAKE_CLAUDE_PLUGINS="plugin-installed@market-installed kotlin-lsp@market-installed"
+  run "$DEV_SETUP" doctor --without kotlin-lsp
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"kotlin-lsp@market-installed: grupo kotlin-lsp desactivado"* ]]
+  [[ "$output" == *"kotlin-lsp@market-installed necesita kotlin-lsp y no está en el PATH: instálalo con brew install JetBrains/utils/kotlin-lsp o dev-setup bootstrap --with kotlin-lsp; o desactiva el plugin con claude plugin disable kotlin-lsp@market-installed"* ]]
+  [ "$(grep -cE 'claude plugin (install|disable)' "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "sin el grupo kotlin-lsp, doctor no pide el binario si el plugin no esta activo" {
+  with_kotlin_lsp_plugin
+  run "$DEV_SETUP" doctor --without kotlin-lsp
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"kotlin-lsp@market-installed: grupo kotlin-lsp desactivado"* ]]
+  [[ "$output" != *"necesita kotlin-lsp"* ]]
+  export FAKE_CLAUDE_PLUGINS="kotlin-lsp@market-installed" FAKE_CLAUDE_DISABLED_PLUGINS="kotlin-lsp@market-installed"
+  run "$DEV_SETUP" doctor --without kotlin-lsp
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"necesita kotlin-lsp"* ]]
+}
+
+@test "doctor no busca kotlin-lsp si el plugin no esta en la lista" {
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"necesita kotlin-lsp"* ]]
+}
+
+@test "cada plugin real que necesita un comando va con el grupo que lo instala" {
+  load_libs
+  DEV_SETUP_BREWFILE="$REPO_ROOT/Brewfile"
+  while read -r id group; do
+    bin="$(claude_plugin_binary "$id")" || continue
+    want="$(brewfile_entries | awk -F'|' -v bin="$bin" '$4 == "bin" && $5 == bin { print $3; exit }')"
+    [ -n "$want" ]
+    [ "$group" = "$(group_name_from_var "$want")" ]
+  done < <(list_entries "$REPO_ROOT/claude/plugins.txt")
+}
+
+@test "cada plugin real esta en un marketplace de la lista y va con su grupo" {
+  load_libs
+  while read -r id group; do
+    market="$(list_entries "$REPO_ROOT/claude/marketplaces.txt" | awk -v m="${id#*@}" '$1 == m { print ($3 == "" ? "-" : $3); exit }')"
+    [ -n "$market" ]
+    [ "$market" = - ] || [ "$group" = "$market" ]
+  done < <(list_entries "$REPO_ROOT/claude/plugins.txt")
+}

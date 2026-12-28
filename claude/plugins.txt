@@ -2,8 +2,10 @@
 # Formato: <plugin>@<marketplace> [grupo]. Con grupo, solo se instala si ese grupo opcional está activo.
 # Cada marketplace va en marketplaces.txt.
 
-# Diagnósticos y navegación de código Kotlin (servidor de JetBrains). En alpha: Android experimental, KMP aún sin soporte.
-kotlin-lsp@claude-plugins-official
+# Diagnósticos y navegación de código Kotlin con el servidor de JetBrains, en alpha: KMP soportado y
+# Android (AGP) experimental (validado en ScaffoldingKMP, dic 2026). Necesita el binario kotlin-lsp de
+# JetBrains: va con el grupo kotlin-lsp, que lo instala. doctor avisa si falta.
+kotlin-lsp@claude-plugins-official kotlin-lsp
 # Documentación actualizada de librerías por versión (MCP de Upstash).
 context7@claude-plugins-official
 # Agentes de review especializados: segunda pasada después de hb-review.

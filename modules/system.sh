@@ -79,7 +79,7 @@ system_doctor() {
     case "${!var:-}" in
       1) state="sí" ;;
       0) state="no" ;;
-      *) if [ "$(group_default "$group")" = 1 ]; then state="sí (por defecto)"; else state="no (por defecto)"; fi ;;
+      *) if group_enabled "$group"; then state="sí (por defecto)"; else state="no (por defecto)"; fi ;;
     esac
     info "$group: $state — $(group_description "$group")"
   done

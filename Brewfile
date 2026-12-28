@@ -20,6 +20,11 @@ cask "temurin@21" if ENV.fetch("DEV_SETUP_IDE", "1") == "1"  # jdk: 21
 # Android Studio y los demás IDEs de JetBrains se instalan desde Toolbox.
 cask "jetbrains-toolbox" if ENV.fetch("DEV_SETUP_IDE", "1") == "1"  # app: JetBrains Toolbox.app
 
+# Grupo kotlin-lsp: el servidor de lenguaje de JetBrains que necesita el plugin kotlin-lsp de Claude Code
+# (claude/plugins.txt lo instala con este mismo grupo).
+# Descarga unos 370 MB y ocupa unos 1,2 GB.
+brew "JetBrains/utils/kotlin-lsp" if ENV.fetch("DEV_SETUP_KOTLIN_LSP", "1") == "1"  # bin: kotlin-lsp
+
 # Grupo dev-tools: para contribuir a dev-setup
 brew "shellcheck" if ENV.fetch("DEV_SETUP_DEV_TOOLS", "0") == "1"  # bin: shellcheck
 brew "bats-core" if ENV.fetch("DEV_SETUP_DEV_TOOLS", "0") == "1"  # bin: bats

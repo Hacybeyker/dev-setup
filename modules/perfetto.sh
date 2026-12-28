@@ -1,8 +1,8 @@
 # shellcheck shell=bash
-# Perfetto: trace_processor, para analizar trazas de rendimiento con SQL (lo usa la skill hb-performance de
-# agent-skills). Es el script oficial de Python: la primera vez que corre baja el binario nativo, fijado a una
-# versión y verificado por sha256, a ~/.local/share/perfetto/prebuilts. Va en ~/.local/bin, sin root; el bloque
-# del shell ya pone esa carpeta en el PATH.
+# Perfetto: trace_processor, para analizar trazas de rendimiento con SQL (lo usan la skill oficial
+# android-profiler y hb-performance de agent-skills). Es el script oficial de Python: la primera vez que corre
+# baja el binario nativo, fijado a una versión y verificado por sha256, a ~/.local/share/perfetto/prebuilts. Va
+# en ~/.local/bin, sin root; el bloque del shell ya pone esa carpeta en el PATH.
 
 TRACE_PROCESSOR_URL="https://get.perfetto.dev/trace_processor"
 
