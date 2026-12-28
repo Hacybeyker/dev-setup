@@ -66,12 +66,13 @@ Usa la carpeta de `DEV_SETUP_DIR` si elegiste otra. Tu `local.env` y tu `repos.t
 
 | Grupo | Por defecto | Qué instala |
 | --- | --- | --- |
-| `android` | sí | Android CLI y SDK (platform-tools, cmdline-tools, build-tools y la última plataforma estable; lista en `android/sdk-packages.txt`), las skills oficiales de Android para los agentes que elijas, la memoria de Android Studio, y dos herramientas para la skill `hb-performance`, en `~/.local/bin` y sin root: `trace_processor` de [Perfetto](https://perfetto.dev) (analizar trazas con SQL) y un build estático de `ffmpeg` (el video de evidencia de la corrida de prueba; versión fijada en `ffmpeg/builds.txt` y verificada por SHA256) |
+| `android` | sí | Android CLI y SDK (platform-tools, cmdline-tools, build-tools y la última plataforma estable; lista en `android/sdk-packages.txt`), las skills oficiales de Android para los agentes que elijas, la memoria de Android Studio y, en `~/.local/bin` y sin root, `trace_processor` de [Perfetto](https://perfetto.dev) (analizar trazas con SQL; lo usan la skill oficial `android-profiler` y `hb-performance`). Con el grupo `skills`, también un build estático de `ffmpeg` para `hb-performance` (el video de evidencia de la corrida de prueba; versión fijada en `ffmpeg/builds.txt` y verificada por SHA256) |
 | `emulator` | sí | El emulador de Android y su imagen de sistema (Google Play, arm64, páginas de 16 KB): unos 3 GB. Solo se pregunta con `android` |
 | `ide` | sí | Temurin 21 (LTS), el JDK para la terminal (`./gradlew`, Android CLI), y JetBrains Toolbox, para instalar Android Studio y los demás IDEs de JetBrains |
 | `github` | sí | GitHub CLI (`gh`) |
 | `skills` | sí | Las skills HB de [agent-skills](https://github.com/Hacybeyker/agent-skills) y [testigo](https://github.com/Hacybeyker/testigo), para pruebas E2E con evidencia sobre Maestro |
 | `claude` | sí | Claude Code, con los plugins de `claude/plugins.txt` y su `settings.json` |
+| `kotlin-lsp` | sí | El servidor de lenguaje de Kotlin de JetBrains (`brew install JetBrains/utils/kotlin-lsp`), que necesita el plugin `kotlin-lsp` de Claude Code: descarga unos 370 MB y ocupa unos 1,2 GB. Está en alpha: soporta KMP y Android (AGP) es experimental. El plugin va con este grupo: sin el servidor no se instala. Si ya tienes `kotlin-lsp` en el `PATH`, no lo reinstala. `doctor` avisa si falta el comando, también si el plugin quedó activo de una versión anterior sin él. Solo se pregunta con `claude` |
 | `node` | no | nvm, Node.js LTS y pnpm. Si ya tienes Node.js o lo gestiona otra herramienta (fnm, volta, mise, asdf), no instala nvm |
 | `ios` | no | Nada: revisa Xcode para el target iOS de KMP y te dice qué falta |
 | `ai-local` | no | LM Studio, para modelos locales |

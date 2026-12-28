@@ -57,6 +57,20 @@ group_name_from_var() { printf '%s' "${1#DEV_SETUP_}" | tr '[:upper:]_' '[:lower
 
 entry_enabled() { [ -z "$1" ] || group_enabled "$(group_name_from_var "$1")"; }
 
+# brewfile_install_hint <comando>: cómo instalar el comando con la entrada del Brewfile que lo detecta
+# (# bin:) y, si es de un grupo, con dev-setup. Falla si el Brewfile no lo tiene.
+brewfile_install_hint() {
+  local kind name group htype hvalue
+  while IFS='|' read -r kind name group htype hvalue; do
+    if [ "$htype" = bin ] && [ "$hvalue" = "$1" ]; then
+      if [ "$kind" = cask ]; then printf 'brew install --cask %s' "$name"; else printf 'brew install %s' "$name"; fi
+      [ -z "$group" ] || printf ' o dev-setup bootstrap --with %s' "$(group_name_from_var "$group")"
+      return 0
+    fi
+  done < <(brewfile_entries)
+  return 1
+}
+
 # Versión que tiene Homebrew de una fórmula o cask, como "gh 2.103.3".
 brew_item_version() {
   local brew="$1" kind="$2" name="$3" flag=--formula

@@ -337,3 +337,16 @@ STUB
   run "$DEV_SETUP" doctor
   [[ "$output" != *"==> ffmpeg"* ]]
 }
+
+@test "sin el grupo skills no corre nada de ffmpeg, pero si lo demas de Android" {
+  fake_build 9.0.2
+  export DEV_SETUP_SKIP_OS_CHECK=1
+  run "$DEV_SETUP" bootstrap --yes --without skills
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"==> ffmpeg"* ]]
+  [[ "$output" == *"==> Perfetto (trace_processor)"* ]]
+  [ ! -e "$DEST" ]
+  [ "$(grep -c 'ffmpeg.example' "$FAKE_LOG" || true)" -eq 0 ]
+  run "$DEV_SETUP" doctor
+  [[ "$output" != *"==> ffmpeg"* ]]
+}

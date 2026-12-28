@@ -6,6 +6,21 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- Grupo `kotlin-lsp`, activado por defecto y que solo se pregunta con `claude`: instala con Homebrew (`JetBrains/utils/kotlin-lsp`) el servidor de lenguaje de JetBrains que necesita el plugin `kotlin-lsp` de Claude Code. Descarga unos 370 MB y ocupa unos 1,2 GB. Si `kotlin-lsp` ya está en el `PATH`, no lo reinstala.
+- `doctor` revisa que el comando `kotlin-lsp` esté en el `PATH` cuando el plugin va a instalarse y, si falta, muestra cómo instalarlo. Con el grupo desactivado, avisa si el plugin quedó activo de una versión anterior y ofrece también desactivarlo (`claude plugin disable`).
+
+### Changed
+
+- El plugin `kotlin-lsp` de Claude Code se instala solo con el grupo `kotlin-lsp`: sin su servidor no funciona. Su comentario en `claude/plugins.txt` se corrige: el servidor sigue en alpha, pero ya soporta KMP; Android (AGP) es experimental.
+- `ffmpeg` se instala solo si también está el grupo `skills`: lo usa únicamente la skill `hb-performance`. Un `ffmpeg` que ya instaló dev-setup no se toca.
+- `repos.txt.example` propone clonar el repo privado en `~/Developer/android/apps/<repo-privado>` en vez de `~/Projects/<repo-privado>`.
+
+### Fixed
+
+- Un grupo que depende de otro (`emulator` de `android`, `kotlin-lsp` de `claude`) y no se eligió queda desactivado si ese otro lo está: `doctor` ya no lo muestra como activado y `update` no avisa que falta.
+
 ## [1.4.1] - 2026-11-20
 
 ### Changed

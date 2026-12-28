@@ -9,4 +9,4 @@
 #   como paso pendiente y se clona en el siguiente dev-setup update.
 #
 # https://github.com/Hacybeyker/testigo.git
-# git@github.com:<usuario>/<repo-privado>.git ~/Projects/<repo-privado>
+# git@github.com:<usuario>/<repo-privado>.git ~/Developer/android/apps/<repo-privado>
