@@ -6,6 +6,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-28
+
 ### Added
 
 - `dev-setup self-update`: pasa dev-setup a su última versión publicada, mostrando de cuál a cuál y con confirmación. Solo mueve un clon fijo en una versión y sin cambios locales, y nunca baja de versión; en una rama dice cómo actualizarla. `doctor`, `bootstrap` y `update` ya avisaban de la versión nueva: ahora el aviso apunta a este comando.
@@ -135,7 +137,8 @@ Primera versión publicada.
 - Cambios seguros: nunca desinstala, borra, usa `--force` ni `sudo`. En los archivos de configuración solo agrega lo que falta, con respaldo, diff y confirmación. Todo queda en `~/Library/Logs/dev-setup/`.
 - Tests con bats-core y CI en Linux y en macOS con el Bash 3.2 del sistema.
 
-[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Hacybeyker/dev-setup/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.3.0...v1.4.0
