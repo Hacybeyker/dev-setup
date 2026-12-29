@@ -284,9 +284,10 @@ base_install() {
 }
 
 # Actualiza solo lo que Homebrew gestiona y está en el Brewfile. En el resumen, lo que cambió de versión
-# queda como actualizado y lo demás, como revisado.
+# queda como actualizado; lo que tenía versión nueva y no cambió porque brew falló, como falla; y lo demás, como
+# revisado.
 base_update() {
-  local brew kind name group htype hvalue formulae="" casks="" managed="" missing="" before after label
+  local brew kind name group htype hvalue formulae="" casks="" managed="" missing="" failed="" before after label
   section "Herramientas (Brewfile)"
   if ! brew="$(brew_cmd)"; then
     warn "Falta Homebrew: corre dev-setup bootstrap"
@@ -320,15 +321,24 @@ base_update() {
   # shellcheck disable=SC2086
   casks="$(brew_outdated "$brew" --cask $casks)"
   # shellcheck disable=SC2086
-  [ -z "$formulae" ] || run_cmd "$brew" upgrade --formula $formulae || warn "brew upgrade falló para alguna fórmula"
+  if [ -n "$formulae" ] && ! run_cmd "$brew" upgrade --formula $formulae; then
+    warn "brew upgrade falló para alguna fórmula"
+    failed="$formulae"
+  fi
   # Las casks que se actualizan solas (como Toolbox) las salta Homebrew.
   # shellcheck disable=SC2086
-  [ -z "$casks" ] || run_cmd "$brew" upgrade --cask $casks || warn "brew upgrade falló para alguna cask"
+  if [ -n "$casks" ] && ! run_cmd "$brew" upgrade --cask $casks; then
+    warn "brew upgrade falló para alguna cask"
+    failed="$failed $casks"
+  fi
   after="$(for name in $managed; do brew_item_version "$brew" "${name%%:*}" "${name#*:}"; done)"
   while IFS='|' read -r kind name; do
     [ -z "$name" ] || summary_add "$kind" "$name"
-  done < <(awk 'NR == FNR { old[$1] = $0; next }
-    NF { if (($1 in old) && old[$1] != $0) print "actualizado|" old[$1] " → " $NF; else print "revisado|" $1 }' \
+  done < <(awk -v failed=" $failed " 'NR == FNR { old[$1] = $0; next }
+    !NF { next }
+    ($1 in old) && old[$1] != $0 { print "actualizado|" old[$1] " → " $NF; next }
+    index(failed, " " $1 " ") { print "fallo|" $1 ": no se pudo actualizar con Homebrew (sigue en " $NF ")"; next }
+    { print "revisado|" $1 }' \
     <(printf '%s\n' "$before") <(printf '%s\n' "$after"))
 }
 

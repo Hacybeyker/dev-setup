@@ -211,9 +211,18 @@ agents_update() {
   dir="$(agent_skills_dir)"
   if [ -d "$dir/.git" ] && [ -x "$dir/install.sh" ]; then
     before="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
-    run_cmd git -C "$dir" pull --ff-only --quiet || warn "No se pudo actualizar $dir sin merge: revísalo a mano"
-    after="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
-    if [ "$before" != "$after" ]; then summary_add actualizado "agent-skills"; else summary_add revisado "agent-skills"; fi
+    # Una rama sin remoto es tuya, no una falla: no hay de dónde actualizarla.
+    if ! git -C "$dir" rev-parse --quiet --verify '@{upstream}' >/dev/null 2>&1; then
+      info "$(display_path "$dir") no está en una rama con remoto: no se actualiza"
+      summary_add ya "agent-skills (sin una rama con remoto: no se actualizó)"
+    elif ! run_cmd git -C "$dir" pull --ff-only --quiet; then
+      warn "No se pudo actualizar $dir sin merge: revísalo a mano"
+      summary_add fallo "agent-skills: no se pudo actualizar"
+      next_step "Revisa por qué falla git -C $(display_path "$dir") pull --ff-only (sin conexión o con cambios que chocan)"
+    else
+      after="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
+      if [ "$before" != "$after" ]; then summary_add actualizado "agent-skills"; else summary_add revisado "agent-skills"; fi
+    fi
     agents_run_skills_installer "$dir" update
   else
     warn "Falta agent-skills en $dir"

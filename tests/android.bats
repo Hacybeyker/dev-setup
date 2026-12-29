@@ -205,7 +205,7 @@ setup() {
 @test "si no se puede descargar el Android CLI, bootstrap salta el SDK y sigue" {
   rm "$STUBS/android"
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"No se pudo descargar"*"Sin Android CLI se saltan el SDK"* ]] || false
   [[ "$output" == *"==> Shell"* ]] || false
   [[ "$output" == *"Falló:"$'\n'"      Android CLI: no se pudo descargar de dl.google.com"* ]] || false

@@ -75,7 +75,7 @@ esac
 exit 0
 STUB
   run "$DEV_SETUP" bootstrap
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"No se pudo instalar tool-missing con Homebrew; se sigue con lo demás"* ]] || false
   [[ "$output" == *"Falló:"$'\n'"      tool-missing: falló brew install tool-missing"* ]] || false
   [[ "$output" == *"==> Shell"* ]] || false

@@ -264,17 +264,25 @@ android_install() {
 }
 
 android_update() {
-  local android installed package agent agent_skills skill missing="" checked
+  local android installed package agent agent_skills skill missing="" checked failed=0
   section "Android"
   if ! android="$(android_cmd)"; then
     warn "Falta Android CLI: corre dev-setup bootstrap"
     return 0
   fi
-  run_cmd "$android" update || warn "android update falló"
+  if ! run_cmd "$android" update; then
+    warn "android update falló"
+    summary_add fallo "Android CLI: falló android update"
+    failed=1
+  fi
   installed="$(android_installed_packages "$android" || true)"
   while IFS= read -r package <&3; do
     if printf '%s\n' "$installed" | grep -qxF -- "$package"; then
-      run_cmd "$android" sdk update "$package" || warn "No se pudo actualizar $package"
+      if ! run_cmd "$android" sdk update "$package"; then
+        warn "No se pudo actualizar $package"
+        summary_add fallo "SDK de Android: no se pudo actualizar $package"
+        failed=1
+      fi
     else
       warn "$package: falta"
       missing="$missing $package"
@@ -295,11 +303,17 @@ android_update() {
         checked=$((checked + 1))
       else
         warn "No se pudo actualizar $skill para $agent: el detalle está en el log"
+        summary_add fallo "skill oficial $skill para $agent: no se pudo actualizar"
+        failed=1
       fi
     done 3< <(list_entries "$(android_data_dir)/skills.txt")
     [ "$checked" -eq 0 ] || ok "Skills oficiales de Android revisadas para $agent ($checked)"
   done 4< <(android_skill_agent_list)
-  summary_add revisado "Android CLI, SDK de Android y skills oficiales de Android"
+  if [ "$failed" = 0 ]; then
+    summary_add revisado "Android CLI, SDK de Android y skills oficiales de Android"
+  else
+    summary_add revisado "lo demás del Android CLI, su SDK y sus skills oficiales"
+  fi
 }
 
 # Copias reales (no enlaces) en ~/.agents/skills de skills que Android Studio ya trae. Suele dejarlas

@@ -6,6 +6,9 @@ setup() {
   export DEV_SETUP_SKIP_OS_CHECK=1
 }
 
+# Node.js ya está: el grupo node no descarga nada, que sin red quedaría como una falla.
+fake_node() { make_stub node <<<'echo v22.0.0'; }
+
 @test "sin terminal, cada grupo queda con su valor por defecto" {
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
@@ -54,6 +57,7 @@ setup() {
 }
 
 @test "--with y --without se guardan en local.env" {
+  fake_node
   run "$DEV_SETUP" bootstrap --with node --without=ios
   [ "$status" -eq 0 ]
   [[ "$output" == *"Tus elecciones quedaron guardadas en $DEV_SETUP_LOCAL_ENV"* ]] || false
@@ -78,6 +82,7 @@ setup() {
 }
 
 @test "bootstrap dos veces no cambia local.env" {
+  fake_node
   "$DEV_SETUP" bootstrap --with node >/dev/null
   cp "$DEV_SETUP_LOCAL_ENV" "$BATS_TEST_TMPDIR/first"
   "$DEV_SETUP" bootstrap >/dev/null
@@ -85,6 +90,7 @@ setup() {
 }
 
 @test "al actualizar local.env conserva comentarios y otras lineas" {
+  fake_node
   printf '# mi comentario\nDEV_SETUP_NODE=0\nDEV_SETUP_IOS=1\n' >"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" update --with node
   [ "$status" -eq 0 ]
@@ -131,6 +137,7 @@ setup() {
 }
 
 @test "con los grupos ya elegidos no pregunta y dice cuales estan activos" {
+  fake_node
   for key in ANDROID EMULATOR IDE GITHUB SKILLS CLAUDE AI_LOCAL IOS DEV_TOOLS; do printf 'DEV_SETUP_%s=0\n' "$key"; done >"$DEV_SETUP_LOCAL_ENV"
   printf 'DEV_SETUP_TERMINAL=1\nDEV_SETUP_NODE=1\n' >>"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" bootstrap

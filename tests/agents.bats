@@ -162,33 +162,57 @@ setup() {
   grep -q '^curl .* https://raw.githubusercontent.com/Hacybeyker/testigo/HEAD/install.sh$' "$FAKE_LOG"
 }
 
-@test "update avisa si git pull no puede avanzar sin merge y vuelve a enlazar" {
-  run "$DEV_SETUP" update
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo actualizar $DEV_SETUP_AGENT_SKILLS_DIR sin merge"* ]] || false
-  grep -qx 'agent-skills install.sh' "$FAKE_LOG"
-}
-
-@test "update trae los cambios del clon con git pull --ff-only" {
+# clone_agent_skills: el clon de agent-skills pasa a ser uno real, en una rama con remoto.
+clone_agent_skills() {
   rm -rf "$DEV_SETUP_AGENT_SKILLS_DIR"
   make_fake_agent_skills "$DEV_SETUP_AGENT_SKILLS_REPO"
   rm -rf "$DEV_SETUP_AGENT_SKILLS_REPO/.git"
   git -C "$DEV_SETUP_AGENT_SKILLS_REPO" init --quiet
-  git -C "$DEV_SETUP_AGENT_SKILLS_REPO" add -A
-  git -C "$DEV_SETUP_AGENT_SKILLS_REPO" -c user.name=t -c user.email=t@t commit --quiet -m init
+  commit_in "$DEV_SETUP_AGENT_SKILLS_REPO" init
   git clone --quiet "$DEV_SETUP_AGENT_SKILLS_REPO" "$DEV_SETUP_AGENT_SKILLS_DIR"
-  printf 'nuevo\n' >"$DEV_SETUP_AGENT_SKILLS_REPO/NUEVO.md"
-  git -C "$DEV_SETUP_AGENT_SKILLS_REPO" add -A
-  git -C "$DEV_SETUP_AGENT_SKILLS_REPO" -c user.name=t -c user.email=t@t commit --quiet -m nuevo
+}
+
+# commit_in <repo> <nombre>: un commit con un archivo nuevo.
+commit_in() {
+  printf '%s\n' "$2" >"$1/$2.md"
+  git -C "$1" add -A
+  git -C "$1" -c user.name=t -c user.email=t@t commit --quiet -m "$2"
+}
+
+@test "update trae los cambios del clon con git pull --ff-only" {
+  clone_agent_skills
+  commit_in "$DEV_SETUP_AGENT_SKILLS_REPO" NUEVO
   run "$DEV_SETUP" update
   [ "$status" -eq 0 ]
   [ -f "$DEV_SETUP_AGENT_SKILLS_DIR/NUEVO.md" ]
+  [[ "$output" == *"Actualizado:"*"      agent-skills"* ]] || false
+}
+
+@test "si git pull no puede avanzar sin merge, queda como falla y vuelve a enlazar" {
+  clone_agent_skills
+  commit_in "$DEV_SETUP_AGENT_SKILLS_REPO" SUYO
+  commit_in "$DEV_SETUP_AGENT_SKILLS_DIR" MIO
+  run "$DEV_SETUP" update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"No se pudo actualizar $DEV_SETUP_AGENT_SKILLS_DIR sin merge"* ]] || false
+  [[ "$output" == *"Falló:"*"agent-skills: no se pudo actualizar"* ]] || false
+  [ -f "$DEV_SETUP_AGENT_SKILLS_DIR/MIO.md" ]
+  grep -qx 'agent-skills install.sh' "$FAKE_LOG"
+}
+
+@test "un clon de agent-skills en una rama sin remoto no se actualiza y no es una falla" {
+  clone_agent_skills
+  git -C "$DEV_SETUP_AGENT_SKILLS_DIR" checkout --quiet -b mi-rama
+  run "$DEV_SETUP" update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no está en una rama con remoto: no se actualiza"* ]] || false
+  grep -qx 'agent-skills install.sh' "$FAKE_LOG"
 }
 
 @test "si no se puede descargar testigo, no corre testigo setup y sigue" {
   rm "$STUBS/testigo"
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"Sin testigo se salta testigo setup"* ]] || false
   [ "$(grep -c 'testigo setup' "$FAKE_LOG")" -eq 0 ]
   [[ "$output" == *"==> Shell"* ]] || false

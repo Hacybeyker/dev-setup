@@ -71,6 +71,8 @@ Opciones:
   -h, --help          Muestra esta ayuda.
   -V, --version       Muestra la versión.
 
+Códigos de salida: 0 bien, 1 algo falló (el resumen dice qué), 2 uso incorrecto, 130 interrumpido con Ctrl-C.
+
 Grupos (bootstrap pregunta por cada uno la primera vez): $DEV_SETUP_GROUPS
 Siempre se instalan las Command Line Tools, Homebrew, jq y el comando dev-setup.
 USAGE
@@ -209,6 +211,7 @@ cmd_self_update() {
 }
 
 # Cierre: resumen, comandos para verificar y lo que le toca al usuario. En --dry-run no hay nada que resumir.
+# Termina con 1 si algo falló, para que un script que corre dev-setup se entere.
 finish() {
   if ! is_dry_run; then
     run_modules next_steps
@@ -219,12 +222,19 @@ finish() {
     print_next_steps
   fi
   trap - EXIT
-  section "Listo"
   if is_dry_run; then
+    section "Listo"
     info "Simulación: no se cambió nada"
-  else
-    info "Log: $DEV_SETUP_LOG_FILE"
+    return 0
   fi
+  if has_failures; then
+    section "Terminó con fallas"
+    info "Están en el resumen, en \"Falló\". Lo demás quedó hecho"
+    info "Log: $DEV_SETUP_LOG_FILE"
+    exit 1
+  fi
+  section "Listo"
+  info "Log: $DEV_SETUP_LOG_FILE"
 }
 
 main() {

@@ -122,7 +122,7 @@ setup() {
   mkdir -p "$HOME/.claude"
   printf '{ roto\n' >"$SETTINGS"
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"no es JSON válido"* ]] || false
   [ "$(cat "$SETTINGS")" = "{ roto" ]
   grep -q 'claude plugin install' "$FAKE_LOG"
@@ -170,7 +170,7 @@ setup() {
 @test "si no se puede descargar Claude Code, bootstrap salta sus plugins y sigue" {
   rm "$STUBS/claude"
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"No se pudo descargar https://claude.ai/install.sh"* ]] || false
   [[ "$output" == *"Sin Claude Code se saltan su configuración y sus plugins"* ]] || false
   [ "$(grep -c 'plugin install' "$FAKE_LOG")" -eq 0 ]
@@ -188,7 +188,7 @@ echo "curl: (22) The requested URL returned error: 403" >&2
 exit 22
 STUB
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"Falló:"*"      Claude Code: claude.ai rechazó la descarga (HTTP 403): puede que tu red o un proxy lo bloquee"* ]] || false
 }
 

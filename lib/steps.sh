@@ -37,6 +37,9 @@ summary_add() {
 "
 }
 
+# has_failures: algo quedó como "fallo" en el resumen. bootstrap y update terminan entonces con 1.
+has_failures() { [ -n "$(summary_items fallo)" ]; }
+
 summary_label() {
   case "$1" in
     instalado) printf 'Instalado' ;;

@@ -6,6 +6,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Changed
+
+- `bootstrap` y `update` terminan con código 1 si algo falló; antes terminaban con 0 aunque el resumen dijera "Falló". Si un script tuyo los corre, ahora se entera. `--help` lista los códigos de salida.
+- Lo que `update` no pudo actualizar (con Homebrew, el Android CLI, su SDK, una skill, Claude Code, un plugin o agent-skills) aparece en "Falló"; antes aparecía como revisado. Un clon de agent-skills en una rama sin remoto no se actualiza y no cuenta como falla.
+
 ### Fixed
 
 - `bootstrap` y `update` podían dañar el `studio.vmoptions` de Android Studio: si su última línea no terminaba en salto de línea, `-Xmx` quedaba pegado a ella (`-Dide.x=true-Xmx4096m`), así que se perdían las dos opciones, y el resumen decía que no aceptaste el cambio. Ahora va en su propia línea. Si te pasó, corrige esa línea a mano o restaura el respaldo `studio.vmoptions.bak-<fecha>` que está al lado.
