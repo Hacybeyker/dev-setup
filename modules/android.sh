@@ -347,6 +347,36 @@ android_verify() {
   if group_enabled emulator; then printf '%s\n' 'emulator -version'; fi
 }
 
+# jdk_home_version <carpeta>: versión de un JDK según su archivo release (JAVA_VERSION="17.0.2"), sin ejecutarlo.
+jdk_home_version() {
+  [ -f "$1/release" ] || return 1
+  sed -n 's/^JAVA_VERSION="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$1/release" | head -n 1
+}
+
+# doctor: qué JDK usa la terminal y, si no es el que propone dev-setup, por qué. dev-setup nunca cambia un
+# JAVA_HOME ya definido: solo dice qué línea del archivo de arranque lo define, para que no sea un misterio.
+android_doctor_java_home() {
+  local version wanted line
+  if [ -z "${JAVA_HOME:-}" ]; then
+    info "JAVA_HOME sin definir en esta terminal"
+    return 0
+  fi
+  if [ ! -d "$JAVA_HOME" ]; then
+    warn "JAVA_HOME apunta a una carpeta que no existe: $JAVA_HOME"
+    return 0
+  fi
+  version="$(jdk_home_version "$JAVA_HOME" || true)"
+  info "JAVA_HOME: $JAVA_HOME${version:+ (JDK $version)}"
+  wanted="$(brewfile_jdk)"
+  [ -n "$version" ] && [ -n "$wanted" ] && group_enabled ide || return 0
+  [ "${version%%.*}" != "$wanted" ] || return 0
+  if line="$(shell_rc_defines JAVA_HOME)"; then
+    info "dev-setup propone el JDK $wanted para la terminal, pero respeta tu JAVA_HOME: lo define la línea $line de $(display_path "$(shell_rc_path)")"
+  else
+    info "dev-setup propone el JDK $wanted para la terminal, pero respeta el JAVA_HOME que ya tienes definido"
+  fi
+}
+
 android_doctor() {
   local android installed package agent agent_skills skill app version
   section "Android"
@@ -361,11 +391,7 @@ android_doctor() {
   else
     warn "Falta Android Studio: instálalo desde JetBrains Toolbox"
   fi
-  if [ -n "${JAVA_HOME:-}" ]; then
-    info "JAVA_HOME: $JAVA_HOME"
-  else
-    info "JAVA_HOME sin definir en esta terminal"
-  fi
+  android_doctor_java_home
   info "ANDROID_HOME: ${ANDROID_HOME:-sin definir en esta terminal}"
 
   section "SDK de Android"

@@ -12,14 +12,14 @@ setup() {
 
 @test "sin Android Studio no toca nada" {
   rmdir "$HOME/Applications/Android Studio.app"
-  run studio_install
+  run studio_configure
   [ "$status" -eq 0 ]
   [[ "$output" == *"no está instalado"* ]]
   [ ! -e "$HOME/Library" ]
 }
 
 @test "sin configuracion pide abrir Android Studio una vez" {
-  run studio_install
+  run studio_configure
   [ "$status" -eq 0 ]
   [[ "$output" == *"ábrelo una vez"* ]]
   [ ! -e "$HOME/Library" ]
@@ -36,7 +36,7 @@ setup() {
   mkdir -p "$CONFIG"
   printf -- '-Dmi.opcion=1\n' >"$VMOPTIONS"
   DEV_SETUP_RAM_GIB=36
-  run studio_install
+  run studio_configure
   [ "$status" -eq 0 ]
   grep -qx -- '-Dmi.opcion=1' "$VMOPTIONS"
   grep -qx -- '-Xmx6144m' "$VMOPTIONS"
@@ -45,7 +45,7 @@ setup() {
 
 @test "crea studio.vmoptions si no existe" {
   mkdir -p "$CONFIG"
-  run studio_install
+  run studio_configure
   [ "$status" -eq 0 ]
   [ "$(cat "$VMOPTIONS")" = "-Xmx4096m" ]
 }
@@ -54,7 +54,7 @@ setup() {
   mkdir -p "$CONFIG"
   printf -- '-Xmx2048m\n' >"$VMOPTIONS"
   cp "$VMOPTIONS" "$BATS_TEST_TMPDIR/before"
-  run studio_install
+  run studio_configure
   [ "$status" -eq 0 ]
   [[ "$output" == *"-Xmx2048m (se respeta)"* ]]
   cmp "$VMOPTIONS" "$BATS_TEST_TMPDIR/before"
@@ -62,9 +62,9 @@ setup() {
 
 @test "dos veces seguidas: la segunda no cambia nada" {
   mkdir -p "$CONFIG"
-  studio_install >/dev/null
+  studio_configure >/dev/null
   cp "$VMOPTIONS" "$BATS_TEST_TMPDIR/first"
-  run studio_update
+  run studio_configure
   [ "$status" -eq 0 ]
   cmp "$VMOPTIONS" "$BATS_TEST_TMPDIR/first"
 }
@@ -77,7 +77,7 @@ setup() {
 
 @test "dry-run y doctor no crean el archivo" {
   mkdir -p "$CONFIG"
-  DEV_SETUP_DRY_RUN=1 run studio_install
+  DEV_SETUP_DRY_RUN=1 run studio_configure
   [ "$status" -eq 0 ]
   [ ! -e "$VMOPTIONS" ]
   run studio_doctor

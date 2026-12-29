@@ -14,13 +14,17 @@ Una Mac limpia no tiene `git`, así que el arranque es un solo comando que desca
 curl -fsSL https://raw.githubusercontent.com/Hacybeyker/dev-setup/v1.5.0/install.sh | bash
 ```
 
-Instala las Command Line Tools (traen `git`), clona este repo en `~/Claude/dev-setup` en la versión del instalador y corre `dev-setup bootstrap`. Primero te pregunta qué instalar (Enter acepta lo propuesto); después instala Homebrew y lo que elegiste y deja el comando `dev-setup` en `~/.local/bin`. Tarda entre 30 y 60 minutos, casi todo en descargas. Al final muestra:
+Instala las Command Line Tools (traen `git`), clona este repo en `~/Claude/dev-setup` en la versión del instalador y corre `dev-setup bootstrap`. Ese clon es la instalación, no una copia para contribuir: el comando `dev-setup` corre desde esa carpeta y ahí quedan tus elecciones, así que no la borres.
+
+Primero te pregunta qué instalar: cada pregunta dice qué hace Enter (`Enter = sí` o `Enter = no`). Después instala Homebrew y lo que elegiste, sin más preguntas, y deja el comando `dev-setup` en `~/.local/bin`. Los cambios en tus archivos (el `settings.json` de Claude Code, la memoria de Android Studio y el archivo de arranque del shell) van al final, juntos, cada uno con su diff y su confirmación (Enter acepta, `n` lo deja como está): puedes dejarlo instalando y volver para eso. Tarda entre 30 y 60 minutos, casi todo en descargas. Al final muestra:
 
 - **Resumen:** qué se instaló, actualizó o configuró, qué ya estaba y se respetó, qué omitiste, qué falló y por qué, y qué archivo del shell cambió un instalador externo.
 - **Para verificar:** los comandos (`android -V`, `adb version`, `claude --version`…) para comprobarlo en una terminal nueva.
 - **Lo que te toca:** los logins y demás pasos que dependen de ti.
 
-Para elegir desde el inicio, pásalo al final: `... | bash -s -- --with node --without claude`. Para clonar en otra carpeta: `... | DEV_SETUP_DIR=~/otra/carpeta bash`. Si la carpeta ya es un clon de dev-setup, la usa tal como está; si es otra cosa, no la toca.
+Para elegir desde el inicio, pásalo al final: `... | bash -s -- --with node --without claude`. Para clonar en otra carpeta: `... | DEV_SETUP_DIR=~/otra/carpeta bash`.
+
+Si la carpeta ya es un clon de dev-setup, la usa: no vuelve a clonar ni reemplaza nada, y `bootstrap` instala solo lo que falte. Si ese clon está fijo en una versión anterior a la del instalador y no tiene cambios locales, te ofrece pasarlo a esa versión; uno en una rama, con cambios o más nuevo se queda como está. Si la carpeta es otra cosa, no la toca.
 
 ### En una Mac que ya tiene cosas instaladas
 
@@ -38,16 +42,27 @@ Todas las opciones: `dev-setup --help`. Con `-y` acepta las confirmaciones sin p
 dev-setup update   # Homebrew, Android CLI, SDK, skills, trace_processor, ffmpeg, plugins de Claude Code, nvm y los repos que falten
 ```
 
+`update` actualiza tus herramientas, no dev-setup: eso lo hace `dev-setup self-update`.
+
 ### Pasar a una versión nueva de dev-setup
 
-`dev-setup update` actualiza tus herramientas, no dev-setup. El instalador deja el clon fijo en la versión que instalaste, y `doctor`, `bootstrap` y `update` te avisan cuando sale una nueva, con los comandos exactos para pasar a ella. Sin conexión no dicen nada. Para pasar a otra versión (están en [Releases](https://github.com/Hacybeyker/dev-setup/releases)), cambia el clon a su tag:
+El instalador deja el clon fijo en la versión que instalaste: no cambia solo, aunque el repo cambie. `doctor`, `bootstrap` y `update` te avisan cuando sale una versión nueva (sin conexión no dicen nada), y para pasar a ella:
+
+```bash
+dev-setup self-update   # muestra de qué versión a cuál pasa y pide confirmación
+dev-setup update        # después: actualiza tus herramientas con las listas de la versión nueva
+```
+
+Varias cosas están fijadas dentro de cada versión (la de `ffmpeg`, la de nvm, los paquetes del SDK y los plugins de Claude Code): solo cambian al cambiar de versión, por eso `self-update` va antes que `update`. Si la versión nueva trae grupos nuevos, `dev-setup bootstrap` te pregunta por ellos.
+
+`self-update` solo mueve un clon fijo en una versión y sin cambios locales, y nunca baja de versión. Tu `local.env` y tu `repos.txt` no cambian: no se versionan. Si clonaste dev-setup a mano en la rama `main`, no lo toca: basta con `git -C ~/Claude/dev-setup pull`. Para pasar a una versión concreta (están en [Releases](https://github.com/Hacybeyker/dev-setup/releases)), cambia el clon a su tag:
 
 ```bash
 git -C ~/Claude/dev-setup fetch --tags
 git -C ~/Claude/dev-setup checkout vX.Y.Z
 ```
 
-Usa la carpeta de `DEV_SETUP_DIR` si elegiste otra. Tu `local.env` y tu `repos.txt` no cambian: no se versionan. Si clonaste dev-setup a mano en la rama `main`, basta con `git -C ~/Claude/dev-setup pull`.
+Usa la carpeta de `DEV_SETUP_DIR` si elegiste otra. Volver a correr el comando de instalación de una versión más nueva también ofrece pasar el clon a ella.
 
 ## Qué instala
 
@@ -68,11 +83,11 @@ Usa la carpeta de `DEV_SETUP_DIR` si elegiste otra. Tu `local.env` y tu `repos.t
 | --- | --- | --- |
 | `android` | sí | Android CLI y SDK (platform-tools, cmdline-tools, build-tools y la última plataforma estable; lista en `android/sdk-packages.txt`), las skills oficiales de Android para los agentes que elijas, la memoria de Android Studio y, en `~/.local/bin` y sin root, `trace_processor` de [Perfetto](https://perfetto.dev) (analizar trazas con SQL; lo usan la skill oficial `android-profiler` y `hb-performance`). Con el grupo `skills`, también un build estático de `ffmpeg` para `hb-performance` (el video de evidencia de la corrida de prueba; versión fijada en `ffmpeg/builds.txt` y verificada por SHA256) |
 | `emulator` | sí | El emulador de Android y su imagen de sistema (Google Play, arm64, páginas de 16 KB): unos 3 GB. Solo se pregunta con `android` |
-| `ide` | sí | Temurin 21 (LTS), el JDK para la terminal (`./gradlew`, Android CLI), y JetBrains Toolbox, para instalar Android Studio y los demás IDEs de JetBrains |
+| `ide` | sí | Temurin 21 (LTS), el JDK para la terminal (`./gradlew`, Android CLI), y JetBrains Toolbox, para instalar Android Studio y los demás IDEs de JetBrains. Si ya hay un JDK 21, de cualquier distribución, no instala Temurin; un JDK de otra versión no cuenta |
 | `github` | sí | GitHub CLI (`gh`) |
 | `skills` | sí | Las skills HB de [agent-skills](https://github.com/Hacybeyker/agent-skills) y [testigo](https://github.com/Hacybeyker/testigo), para pruebas E2E con evidencia sobre Maestro |
 | `claude` | sí | Claude Code, con los plugins de `claude/plugins.txt` y su `settings.json` |
-| `kotlin-lsp` | sí | El servidor de lenguaje de Kotlin de JetBrains (`brew install JetBrains/utils/kotlin-lsp`), que necesita el plugin `kotlin-lsp` de Claude Code: descarga unos 370 MB y ocupa unos 1,2 GB. Está en alpha: soporta KMP y Android (AGP) es experimental. El plugin va con este grupo: sin el servidor no se instala. Si ya tienes `kotlin-lsp` en el `PATH`, no lo reinstala. `doctor` avisa si falta el comando, también si el plugin quedó activo de una versión anterior sin él. Solo se pregunta con `claude` |
+| `kotlin-lsp` | sí | El servidor de lenguaje de Kotlin de JetBrains (`brew install JetBrains/utils/kotlin-lsp`), que necesita el plugin `kotlin-lsp` de Claude Code: descarga unos 370 MB y ocupa unos 1,2 GB. Está en alpha: soporta KMP y Android (AGP) es experimental. El plugin va con este grupo: sin el servidor no se instala. Si ya tienes `kotlin-lsp` en el `PATH`, no lo reinstala. Viene del tap de JetBrains (`JetBrains/utils`), ajeno a Homebrew: al instalarlo, Homebrew [confía](https://docs.brew.sh/Tap-Trust) solo en esa fórmula, no en todo el tap. `doctor` avisa si falta el comando, también si el plugin quedó activo de una versión anterior sin él. Solo se pregunta con `claude` |
 | `node` | no | nvm, Node.js LTS y pnpm. Si ya tienes Node.js o lo gestiona otra herramienta (fnm, volta, mise, asdf), no instala nvm |
 | `ios` | no | Nada: revisa Xcode para el target iOS de KMP y te dice qué falta |
 | `ai-local` | no | LM Studio, para modelos locales |
@@ -113,8 +128,9 @@ dev-setup **no rompe lo que ya funciona**:
 - `update` solo actualiza lo que dev-setup gestiona: lo que Homebrew instaló del `Brewfile`, el Android CLI, los paquetes del SDK de `android/sdk-packages.txt`, las skills de `android/skills.txt` (para los agentes donde ya están), el `trace_processor` y el `ffmpeg` que instaló dev-setup (el `ffmpeg`, cuando cambia su versión en `ffmpeg/builds.txt`) y nvm, si lo instaló su instalador y es más antiguo (nunca baja de versión). Lo instalado de otra forma se actualiza por su cuenta.
 - Si una skill que trae Android Studio también está copiada en `~/.agents/skills` (suele dejarla `android init`), `doctor` avisa que Android Studio la ve dos veces, si esa copia está desactualizada y cómo quitarla. No la borra: `~/.agents/skills` también lo leen otros agentes.
 - Nunca desinstala, nunca borra archivos, nunca usa `--force` y nunca llama a `sudo`: si algo lo necesita, te dice el comando.
-- Respeta tus valores de `JAVA_HOME`, `ANDROID_HOME` y `git config`.
-- En los archivos de configuración solo agrega lo que falta: antes hace un respaldo con fecha, te muestra el diff y te pide confirmación.
+- Respeta tus valores de `JAVA_HOME`, `ANDROID_HOME` y `git config`. Si tu `JAVA_HOME` no es el JDK que propone dev-setup, `doctor` dice qué versión usa la terminal y qué línea del archivo de arranque lo define; no lo cambia.
+- En los archivos de configuración solo agrega lo que falta: antes hace un respaldo con fecha, te muestra el diff y te pide confirmación. Esas confirmaciones van al final de `bootstrap` y de `update`, juntas. Enter acepta el cambio, como en las demás preguntas; si respondes `n`, "Lo que te toca" dice cómo aplicarlo después. Sin terminal no se aplica nada, salvo con `--yes`.
+- Homebrew no pregunta nada a mitad de la instalación (ni por dependencias ni por la confianza de un tap): lo que se instala es lo que elegiste al inicio.
 - Todo lo que hace queda en `~/Library/Logs/dev-setup/`.
 
 ## Configuración por máquina

@@ -40,6 +40,20 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
+@test "con terminal, Enter acepta una confirmacion; sin terminal sigue rechazando" {
+  # Con terminal, confirm pregunta con sí por defecto (Enter = sí), como las preguntas de los grupos.
+  can_prompt() { return 0; }
+  ask_yes_no() { printf '%s|%s' "$1" "$2"; }
+  run confirm "¿Seguro?"
+  [ "$status" -eq 0 ]
+  [ "$output" = "¿Seguro?|s" ]
+  # Sin terminal no se llega a preguntar: se rechaza aunque el valor por defecto sea sí.
+  can_prompt() { return 1; }
+  run confirm "¿Seguro?"
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+}
+
 @test "quote_cmd cita solo lo necesario y se puede pegar en la terminal" {
   [ "$(quote_cmd brew install gh)" = "brew install gh" ]
   [ "$(quote_cmd echo 'a b' '')" = "echo 'a b' ''" ]
@@ -101,4 +115,25 @@ STUB
   [ "$status" -eq 0 ]
   [[ "$output" == *"[dry-run] curl -fsSL https://example.com/install.sh | X=1 bash"* ]]
   [ ! -s "$FAKE_LOG" ]
+}
+
+@test "las preguntas de si o no dicen con palabras que hace Enter" {
+  [ "$(yes_no_hint s)" = "[s/n] (Enter = sí)" ]
+  [ "$(yes_no_hint n)" = "[s/n] (Enter = no)" ]
+}
+
+@test "antes del primer instalador oficial avisa, una sola vez, que no hay que seguir sus pasos" {
+  export FAKE_INSTALLER_SCRIPT="$BATS_TEST_TMPDIR/instalador.sh"
+  printf 'echo "Please restart your terminal"\n' >"$FAKE_INSTALLER_SCRIPT"
+  run_remote_installer https://example.com/a.sh >"$BATS_TEST_TMPDIR/out" 2>&1
+  run_remote_installer https://example.com/b.sh >>"$BATS_TEST_TMPDIR/out" 2>&1
+  [ "$(grep -c 'Si un instalador oficial te pide' "$BATS_TEST_TMPDIR/out")" -eq 1 ]
+  [ "$(grep -c 'Please restart your terminal' "$BATS_TEST_TMPDIR/out")" -eq 2 ]
+  # El aviso va antes de la salida del instalador.
+  [ "$(grep -n 'Si un instalador oficial' "$BATS_TEST_TMPDIR/out" | cut -d: -f1)" -lt "$(grep -n 'Please restart' "$BATS_TEST_TMPDIR/out" | head -n 1 | cut -d: -f1)" ]
+}
+
+@test "en dry-run no hay aviso de instaladores" {
+  DEV_SETUP_DRY_RUN=1 run run_remote_installer https://example.com/install.sh
+  [[ "$output" != *"Si un instalador oficial"* ]]
 }

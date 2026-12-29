@@ -193,16 +193,23 @@ claude_install_plugins() {
   [ "$present" -eq 0 ] || summary_add ya "plugins de Claude Code ($present)"
 }
 
-# Sin Claude Code no se toca su configuración: settings.json solo sirve si lo vas a usar.
 claude_install() {
   section "Claude Code"
   if ! claude_ensure_cli; then
     warn "Sin Claude Code se saltan su configuración y sus plugins"
     return 0
   fi
-  claude_ensure_settings
   section "Plugins de Claude Code"
   claude_install_plugins
+}
+
+# settings.json es un archivo del usuario y su cambio pide confirmación: va al final, con las demás
+# configuraciones, para no detener la instalación a medias. Sin Claude Code no se toca: solo sirve si lo vas a
+# usar.
+claude_configure() {
+  claude_cmd >/dev/null || is_dry_run || return 0
+  section "Claude Code (settings.json)"
+  claude_ensure_settings
 }
 
 claude_version() { "$1" --version </dev/null 2>/dev/null | head -n 1 | awk '{ print $1 }'; }
@@ -230,7 +237,6 @@ claude_update() {
   else
     summary_add revisado "Claude Code"
   fi
-  claude_ensure_settings
   # La salida de cada actualización va al log: en pantalla queda una línea por marketplace y por plugin.
   section "Plugins de Claude Code"
   markets="$(claude_known_marketplaces "$claude" || true)"

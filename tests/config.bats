@@ -56,7 +56,8 @@ setup() {
 @test "--with y --without se guardan en local.env" {
   run "$DEV_SETUP" bootstrap --with node --without=ios
   [ "$status" -eq 0 ]
-  [[ "$output" == *"DEV_SETUP_NODE=1 guardado en"* ]]
+  [[ "$output" == *"Tus elecciones quedaron guardadas en $DEV_SETUP_LOCAL_ENV"* ]]
+  [ "$(printf '%s\n' "$output" | grep -c 'guardad')" -eq 1 ]
   grep -qx 'DEV_SETUP_NODE=1' "$DEV_SETUP_LOCAL_ENV"
   grep -qx 'DEV_SETUP_IOS=0' "$DEV_SETUP_LOCAL_ENV"
 }
@@ -141,4 +142,23 @@ setup() {
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
   [[ "$output" == *"Sin terminal para preguntar, se usan los valores por defecto. Activos: android, emulator, ide, github, skills, claude, kotlin-lsp"* ]]
+}
+
+@test "bootstrap guarda las elecciones con una sola linea en pantalla y el detalle en el log" {
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' "$output" | grep -c 'guardad')" -eq 1 ]
+  grep -q 'DEV_SETUP_ANDROID=1 guardado en' "$HOME/Library/Logs/dev-setup/"dev-setup-bootstrap-*.log
+  run "$DEV_SETUP" bootstrap
+  [[ "$output" != *"quedaron guardadas"* ]]
+}
+
+@test "avisa de un grupo activado a mano sin el grupo del que depende" {
+  run "$DEV_SETUP" bootstrap --dry-run --with kotlin-lsp --without claude
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"El grupo 'kotlin-lsp' está activado sin 'claude', del que depende"* ]]
+  run "$DEV_SETUP" bootstrap --dry-run --without claude
+  [[ "$output" != *"del que depende"* ]]
+  run "$DEV_SETUP" bootstrap --dry-run
+  [[ "$output" != *"del que depende"* ]]
 }

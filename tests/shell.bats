@@ -11,7 +11,7 @@ setup() {
   [ "$status" -eq 0 ]
   grep -qx '# >>> dev-setup >>>' "$HOME/.zshrc"
   grep -q 'HOME/.local/bin' "$HOME/.zshrc"
-  grep -q 'java_home -v 17' "$HOME/.zshrc"
+  grep -q 'java_home -F -v 17' "$HOME/.zshrc"
   cp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/first"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
@@ -25,6 +25,13 @@ setup() {
   [ "$status" -eq 0 ]
   [ "$(cat "$HOME/.zshrc")" = 'alias ll="ls -l"' ]
   [[ "$output" == *"Sin cambios en $HOME/.zshrc"* ]]
+  [[ "$output" == *"==> Lo que te toca"*"Quedó sin aplicar el cambio en ~/.zshrc: vuelve a correr dev-setup bootstrap"* ]]
+}
+
+@test "con el cambio aplicado no queda ningun paso pendiente por el archivo" {
+  run "$DEV_SETUP" bootstrap --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"Quedó sin aplicar"* ]]
 }
 
 @test "doctor avisa si falta el bloque y lo da por bueno despues de bootstrap" {
@@ -72,4 +79,51 @@ setup() {
   [[ "$output" == *"source $HOME/.bash_profile"* ]]
   run "$DEV_SETUP" doctor
   [[ "$output" == *"Bloque de dev-setup al día"* ]]
+}
+
+@test "los cambios en archivos del usuario van al final, juntos y despues de instalar" {
+  mkdir -p "$HOME/Applications/Android Studio.app" "$HOME/Library/Application Support/Google/AndroidStudio2026.1"
+  run "$DEV_SETUP" bootstrap --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"==> Plugins de Claude Code"*"==> Android Studio"*"==> Claude Code (settings.json)"*"==> Shell"*"==> Resumen"* ]]
+  [ -f "$HOME/.claude/settings.json" ]
+  grep -qx -- '-Xmx4096m' "$HOME/Library/Application Support/Google/AndroidStudio2026.1/studio.vmoptions"
+}
+
+@test "update tambien revisa las configuraciones al final" {
+  "$DEV_SETUP" bootstrap --yes >/dev/null
+  rm "$HOME/.claude/settings.json"
+  run "$DEV_SETUP" update --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"==> Plugins de Claude Code"*"==> Claude Code (settings.json)"*"==> Shell"* ]]
+  [ -f "$HOME/.claude/settings.json" ]
+}
+
+@test "bootstrap pone ~/.local/bin en el PATH de los instaladores; doctor no cambia el PATH" {
+  make_stub brew <<'STUB'
+printf 'brew %s PATH=%s\n' "$1" "$PATH" >>"$FAKE_LOG"
+[ "$1" != list ] || exit 1
+[ "$1" != --version ] || echo "Homebrew 9.9.9"
+exit 0
+STUB
+  run "$DEV_SETUP" bootstrap
+  [ "$status" -eq 0 ]
+  grep -q "^brew install PATH=$HOME/.local/bin:" "$FAKE_LOG"
+  : >"$FAKE_LOG"
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  grep -q '^brew --version PATH=' "$FAKE_LOG"
+  [ "$(grep -c "$HOME/.local/bin" "$FAKE_LOG")" -eq 0 ]
+}
+
+@test "shell_rc_defines encuentra la linea que define una variable fuera del bloque" {
+  load_libs
+  run shell_rc_defines JAVA_HOME
+  [ "$status" -eq 1 ]
+  printf '%s\n' '# mi zshrc' 'export JAVA_HOME=$(/usr/libexec/java_home -v 17)' \
+    '# >>> dev-setup >>>' 'export JAVA_HOME="otro"' '# <<< dev-setup <<<' >"$HOME/.zshrc"
+  [ "$(shell_rc_defines JAVA_HOME)" = 2 ]
+  printf '%s\n' '# >>> dev-setup >>>' 'export JAVA_HOME="otro"' '# <<< dev-setup <<<' 'MI_JAVA_HOME=x' >"$HOME/.zshrc"
+  run shell_rc_defines JAVA_HOME
+  [ "$status" -eq 1 ]
 }

@@ -98,14 +98,37 @@ brew_refresh() {
   run_logged "$1" update || warn "brew update falló: se sigue con la lista que ya tenías"
 }
 
+# jdk_installed <versión>: hay un JDK de esa versión. Con -F (--failfast): sin él, cuando ninguno cumple,
+# java_home devuelve otro JDK y termina bien, y un JDK 17 pasaría por el 21. Sin JAVA_HOME, para que responda
+# por lo instalado y no por esa variable.
+jdk_installed() { (unset JAVA_HOME && "$(java_home_cmd)" -F -v "$1") >/dev/null 2>&1; }
+
 detected_outside_brew() {
   case "$1" in
     bin) command -v "$2" >/dev/null 2>&1 ;;
     app) [ -d "/Applications/$2" ] || [ -d "$HOME/Applications/$2" ] ;;
-    jdk) "$(java_home_cmd)" -v "$2" >/dev/null 2>&1 ;;
+    jdk) jdk_installed "$2" ;;
     *) return 1 ;;
   esac
 }
+
+# brew_external_label <nombre> <detección> <valor>: cómo nombrar lo que ya existe fuera de Homebrew. Un JDK se
+# detecta por versión, no por distribución: lo que hay es "un JDK 21", no necesariamente la cask del Brewfile.
+brew_external_label() {
+  if [ "$2" = jdk ]; then printf 'JDK %s' "$3"; else printf '%s' "$1"; fi
+}
+
+# brew_entry_tap <nombre>: el tap de una entrada con nombre completo (usuario/tap/nombre). Falla si es de los
+# taps de Homebrew.
+brew_entry_tap() {
+  case "$1" in
+    */*/*) printf '%s' "${1%/*}" ;;
+    *) return 1 ;;
+  esac
+}
+
+# Versión de JDK que pide el Brewfile para la terminal (su entrada con # jdk:), o nada.
+brewfile_jdk() { brewfile_entries | awk -F'|' '$4 == "jdk" { print $5; exit }'; }
 
 # brew_item_status <tipo> <nombre> <detección> <valor>: imprime managed, external o missing.
 brew_item_status() {
@@ -145,7 +168,7 @@ base_ensure_homebrew() {
 # Instala lo que falta del Brewfile. Lo que ya existe, venga de donde venga, se respeta. Si una instalación
 # falla, avisa y sigue con lo demás.
 base_install_brewfile() {
-  local kind name group htype hvalue brew cmd
+  local kind name group htype hvalue brew cmd label tap
   brew="$(brew_cmd)" || brew=brew
   while IFS='|' read -r kind name group htype hvalue <&3; do
     entry_enabled "$group" || continue
@@ -155,11 +178,19 @@ base_install_brewfile() {
         summary_add ya "$name"
         ;;
       external)
-        ok "$name ya está instalado fuera de Homebrew: se respeta"
-        summary_add ya "$name (fuera de Homebrew)"
+        label="$(brew_external_label "$name" "$htype" "$hvalue")"
+        if [ "$label" = "$name" ]; then
+          ok "$name ya está instalado fuera de Homebrew: se respeta"
+        else
+          ok "$label ya está instalado fuera de Homebrew: se respeta y no se instala $name"
+        fi
+        summary_add ya "$label (fuera de Homebrew)"
         ;;
       missing)
         brew_refresh "$brew"
+        if tap="$(brew_entry_tap "$name")"; then
+          info "${name##*/} viene del tap $tap, ajeno a Homebrew: al instalarlo, Homebrew confía solo en esa entrada, no en todo el tap"
+        fi
         if [ "$kind" = cask ]; then cmd="install --cask"; else cmd=install; fi
         # Las palabras de cmd se separan a propósito.
         # shellcheck disable=SC2086
@@ -227,7 +258,13 @@ base_doctor() {
     fi
     case "$(brew_item_status "$kind" "$name" "$htype" "$hvalue")" in
       managed) ok "$name (Homebrew)" ;;
-      external) ok "$name: instalado fuera de Homebrew, se respeta" ;;
+      external)
+        if [ "$htype" = jdk ]; then
+          ok "$name: ya hay un JDK $hvalue fuera de Homebrew, se respeta"
+        else
+          ok "$name: instalado fuera de Homebrew, se respeta"
+        fi
+        ;;
       missing) warn "$name: falta" ;;
     esac
   done 3< <(brewfile_entries)
@@ -244,7 +281,7 @@ base_install() {
 # Actualiza solo lo que Homebrew gestiona y está en el Brewfile. En el resumen, lo que cambió de versión
 # queda como actualizado y lo demás, como revisado.
 base_update() {
-  local brew kind name group htype hvalue formulae="" casks="" managed="" missing="" before after
+  local brew kind name group htype hvalue formulae="" casks="" managed="" missing="" before after label
   section "Herramientas (Brewfile)"
   if ! brew="$(brew_cmd)"; then
     warn "Falta Homebrew: corre dev-setup bootstrap"
@@ -259,8 +296,9 @@ base_update() {
         if [ "$kind" = cask ]; then casks="$casks $name"; else formulae="$formulae $name"; fi
         ;;
       external)
-        info "$name: instalado fuera de Homebrew, se actualiza por su cuenta"
-        summary_add ya "$name (fuera de Homebrew, se actualiza por su cuenta)"
+        label="$(brew_external_label "$name" "$htype" "$hvalue")"
+        info "$label: instalado fuera de Homebrew, se actualiza por su cuenta"
+        summary_add ya "$label (fuera de Homebrew, se actualiza por su cuenta)"
         ;;
       missing)
         warn "$name: falta"
@@ -309,8 +347,9 @@ base_shell() {
   printf '%s\n' 'case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac'
   # shellcheck disable=SC2016
   printf '%s\n' 'if ! command -v brew >/dev/null 2>&1 && [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)"; fi'
-  jdk="$(brewfile_entries | awk -F'|' '$4 == "jdk" { print $5; exit }')"
+  jdk="$(brewfile_jdk)"
   [ -n "$jdk" ] || return 0
+  # Con -F: sin él, java_home devuelve otro JDK cuando no hay uno de esa versión (ver jdk_installed).
   # shellcheck disable=SC2016
-  printf 'if [ -z "${JAVA_HOME:-}" ] && /usr/libexec/java_home -v %s >/dev/null 2>&1; then export JAVA_HOME="$(/usr/libexec/java_home -v %s)"; fi\n' "$jdk" "$jdk"
+  printf 'if [ -z "${JAVA_HOME:-}" ] && /usr/libexec/java_home -F -v %s >/dev/null 2>&1; then export JAVA_HOME="$(/usr/libexec/java_home -F -v %s)"; fi\n' "$jdk" "$jdk"
 }

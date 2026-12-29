@@ -311,3 +311,25 @@ STUB
   [[ "$output" == *"✔ claude-code: 1 ya estaba"$'\n'* ]]
   [[ "$output" != *"instalada"* ]]
 }
+
+@test "doctor dice que JDK usa la terminal y que linea del shell define JAVA_HOME" {
+  mkdir -p "$HOME/jdks/jdk-11"
+  printf 'IMPLEMENTOR="Fake"\nJAVA_VERSION="11.0.20"\n' >"$HOME/jdks/jdk-11/release"
+  export JAVA_HOME="$HOME/jdks/jdk-11"
+  printf 'export JAVA_HOME=%s\n' "$JAVA_HOME" >"$HOME/.zshrc"
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"JAVA_HOME: $JAVA_HOME (JDK 11.0.20)"* ]]
+  [[ "$output" == *"dev-setup propone el JDK 17 para la terminal, pero respeta tu JAVA_HOME: lo define la línea 1 de ~/.zshrc"* ]]
+}
+
+@test "doctor no comenta un JAVA_HOME que ya es el JDK propuesto, y avisa si la carpeta no existe" {
+  mkdir -p "$HOME/jdks/jdk-17"
+  printf 'JAVA_VERSION="17.0.9"\n' >"$HOME/jdks/jdk-17/release"
+  JAVA_HOME="$HOME/jdks/jdk-17" run "$DEV_SETUP" doctor
+  [[ "$output" == *"(JDK 17.0.9)"* ]]
+  [[ "$output" != *"dev-setup propone el JDK"* ]]
+  JAVA_HOME="$HOME/no-existe" run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"JAVA_HOME apunta a una carpeta que no existe: $HOME/no-existe"* ]]
+}

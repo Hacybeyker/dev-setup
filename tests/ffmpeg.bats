@@ -6,7 +6,7 @@ setup() {
   load_libs
   # Aquí ffmpeg no está instalado: se quita el falso que setup_env deja en el PATH.
   rm "$STUBS/ffmpeg"
-  hash -r
+  hide_host_command ffmpeg
   DEST="$HOME/.local/bin/ffmpeg"
   MARKER="$HOME/.local/share/dev-setup/ffmpeg.version"
   export DEV_SETUP_FFMPEG_DATA="$BATS_TEST_TMPDIR/ffmpeg-data"
@@ -349,4 +349,17 @@ STUB
   [ "$(grep -c 'ffmpeg.example' "$FAKE_LOG" || true)" -eq 0 ]
   run "$DEV_SETUP" doctor
   [[ "$output" != *"==> ffmpeg"* ]]
+}
+
+@test "doctor avisa si otro ffmpeg va antes en el PATH que el de dev-setup" {
+  fake_build 9.0.2
+  ffmpeg_install >/dev/null
+  run ffmpeg_doctor
+  [[ "$output" != *"va antes en el PATH"* ]]
+  make_stub ffmpeg <<'STUB'
+echo "ffmpeg de otro lugar, sin filtros"
+STUB
+  run ffmpeg_doctor
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"ffmpeg es $STUBS/ffmpeg, que va antes en el PATH que el de dev-setup y no tiene drawtext"* ]]
 }
