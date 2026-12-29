@@ -32,7 +32,7 @@ SCRIPT
   run perfetto_install
   [ "$status" -eq 0 ]
   [ -x "$DEST" ]
-  grep -q '^curl -fsSL -o .* https://get.perfetto.dev/trace_processor$' "$FAKE_LOG"
+  grep -q '^curl .* https://get.perfetto.dev/trace_processor$' "$FAKE_LOG"
   grep -qx 'trace_processor --version' "$FAKE_LOG"
   [[ "$output" == *"trace_processor v59.1 instalado en $DEST"* ]] || false
   [[ "$output" == *"trace_processor --version: Perfetto v59.1-fake"* ]] || false

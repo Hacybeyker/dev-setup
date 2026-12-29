@@ -43,13 +43,54 @@ profile_checksums() {
   done
 }
 
+# Por qué falló la última descarga, para el resumen.
+DOWNLOAD_ERROR=""
+
+# download <url> <archivo>: la única forma de descargar. Solo HTTPS, también en las redirecciones, y con límites:
+# 15 segundos para conectar y 30 sin que llegue casi nada. Sin ellos, curl espera para siempre a un servidor que
+# deja de responder. Si falla la conexión lo intenta tres veces; si el servidor rechaza la descarga (HTTP 4xx o
+# 5xx), una. No usa --retry: con él, el curl 8.14.1 de macOS termina con 0 aunque la descarga falle.
+# Si falla, muestra el error de curl y deja el motivo en DOWNLOAD_ERROR.
+download() {
+  local url="$1" file="$2" errors host code attempt status
+  host="$(url_host "$url")"
+  errors="$(new_temp_file)"
+  DOWNLOAD_ERROR=""
+  for attempt in 1 2 3; do
+    status=0
+    run_cmd curl -fsSL --proto '=https' --tlsv1.2 --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+      -o "$file" "$url" 2>"$errors" || status=$?
+    [ "$status" -ne 0 ] || break
+    cat "$errors" >&2
+    case "$status" in
+      # No resuelve, no conecta, se cortó, tardó demasiado o falló TLS: puede pasar al reintentar.
+      6 | 7 | 18 | 28 | 35 | 52 | 55 | 56 | 92) ;;
+      *) break ;;
+    esac
+    [ "$attempt" -lt 3 ] || break
+    info "Se cortó la conexión con $host: se intenta otra vez ($((attempt + 1)) de 3)"
+    sleep "${DEV_SETUP_RETRY_WAIT:-3}"
+  done
+  code="$(sed -n 's/.*returned error: \([0-9][0-9]*\).*/\1/p' "$errors" | head -n 1)"
+  rm -f "$errors"
+  [ "$status" -ne 0 ] || return 0
+  if [ -n "$code" ]; then
+    DOWNLOAD_ERROR="$host rechazó la descarga (HTTP $code): puede que tu red o un proxy lo bloquee"
+  elif [ "$status" -eq 28 ]; then
+    DOWNLOAD_ERROR="$host dejó de responder: revisa tu conexión"
+  else
+    DOWNLOAD_ERROR="no se pudo descargar de $host: revisa tu conexión"
+  fi
+  return 1
+}
+
 # run_remote_installer <url> [VARIABLE=valor...]: descarga un instalador oficial a un archivo temporal y lo
 # corre con bash y esas variables. Con `curl | bash`, una descarga fallida le pasa a bash un script vacío
 # que termina bien; aquí, si la descarga falla no se corre nada. Si algo falla, avisa, deja el motivo en
 # REMOTE_INSTALLER_ERROR y devuelve el código de error: quien lo llama decide si sigue y lo anota con
 # installer_failed. Si el instalador cambió un archivo de arranque del shell, lo deja en el resumen.
 run_remote_installer() {
-  local url="$1" host script errors code status=0 before after file
+  local url="$1" host script status=0 before after file
   shift
   host="$(url_host "$url")"
   REMOTE_INSTALLER_ERROR=""
@@ -58,20 +99,12 @@ run_remote_installer() {
     return 0
   fi
   script="$(new_temp_file)"
-  errors="$(new_temp_file)"
-  if ! run_cmd curl -fsSL -o "$script" "$url" 2>"$errors"; then
-    cat "$errors" >&2
-    code="$(sed -n 's/.*returned error: \([0-9][0-9]*\).*/\1/p' "$errors" | head -n 1)"
-    rm -f "$script" "$errors"
-    if [ -n "$code" ]; then
-      REMOTE_INSTALLER_ERROR="$host rechazó la descarga (HTTP $code): puede que tu red o un proxy lo bloquee"
-    else
-      REMOTE_INSTALLER_ERROR="no se pudo descargar de $host: revisa tu conexión"
-    fi
+  if ! download "$url" "$script"; then
+    rm -f "$script"
+    REMOTE_INSTALLER_ERROR="$DOWNLOAD_ERROR"
     error "No se pudo descargar $url: $REMOTE_INSTALLER_ERROR"
     return 1
   fi
-  rm -f "$errors"
   remote_installer_note
   before="$(profile_checksums)"
   run_cmd env "$@" /bin/bash "$script" || status=$?

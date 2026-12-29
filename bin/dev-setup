@@ -24,6 +24,10 @@ readonly DEV_SETUP_ROOT
 # usuario al responder por cada grupo.
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1 HOMEBREW_NO_ASK=1
 
+# git tampoco espera para siempre: corta un clon o una actualización por HTTPS si en 60 segundos no llega casi nada.
+# Son las variables de git: si ya las definiste, valen las tuyas. Las descargas con curl van por download (lib/run.sh).
+export GIT_HTTP_LOW_SPEED_LIMIT="${GIT_HTTP_LOW_SPEED_LIMIT:-1000}" GIT_HTTP_LOW_SPEED_TIME="${GIT_HTTP_LOW_SPEED_TIME:-60}"
+
 # shellcheck source=lib/log.sh
 . "$DEV_SETUP_ROOT/lib/log.sh"
 # shellcheck source=lib/run.sh

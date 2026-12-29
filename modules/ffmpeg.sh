@@ -118,10 +118,10 @@ ffmpeg_ensure() {
     return 0
   fi
   zip="$(new_temp_file)"
-  if ! run_cmd curl -fsSL -o "$zip" "$url"; then
+  if ! download "$url" "$zip"; then
     rm -f "$zip"
     warn "No se pudo descargar $url"
-    summary_add fallo "ffmpeg: no se pudo descargar de $(url_host "$url")"
+    summary_add fallo "ffmpeg: $DOWNLOAD_ERROR"
     next_step "Cuando tengas conexión, vuelve a correr dev-setup: no se pudo descargar ffmpeg"
     return 0
   fi

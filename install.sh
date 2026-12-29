@@ -25,6 +25,9 @@ main() {
   local repo_url="${DEV_SETUP_REPO_URL:-https://github.com/Hacybeyker/dev-setup.git}"
   local dir="${DEV_SETUP_DIR:-$HOME/Claude/dev-setup}"
 
+  # git corta el clon si en 60 segundos no llega casi nada, en vez de esperar para siempre.
+  export GIT_HTTP_LOW_SPEED_LIMIT="${GIT_HTTP_LOW_SPEED_LIMIT:-1000}" GIT_HTTP_LOW_SPEED_TIME="${GIT_HTTP_LOW_SPEED_TIME:-60}"
+
   say "dev-setup: instalación inicial ($ref)"
   check_macos
   ensure_clt

@@ -159,7 +159,7 @@ setup() {
   cp "$STUBS/testigo" "$HOME/.testigo/cli/1.0/bin/testigo"
   ln -s "$HOME/.testigo/cli/1.0/bin/testigo" "$HOME/.local/bin/testigo"
   run "$DEV_SETUP" update
-  grep -q '^curl -fsSL -o .* https://raw.githubusercontent.com/Hacybeyker/testigo/HEAD/install.sh$' "$FAKE_LOG"
+  grep -q '^curl .* https://raw.githubusercontent.com/Hacybeyker/testigo/HEAD/install.sh$' "$FAKE_LOG"
 }
 
 @test "update avisa si git pull no puede avanzar sin merge y vuelve a enlazar" {

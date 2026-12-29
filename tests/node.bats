@@ -51,7 +51,7 @@ NVM
   stub_nvm_installer
   run node_install
   [ "$status" -eq 0 ]
-  grep -q "^curl -fsSL -o .* https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh$" "$FAKE_LOG"
+  grep -q "^curl .* https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh$" "$FAKE_LOG"
   grep -qx 'profile=/dev/null' "$FAKE_LOG"
   grep -qx 'nvm install --lts' "$FAKE_LOG"
 }

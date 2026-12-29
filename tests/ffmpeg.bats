@@ -67,7 +67,7 @@ downloads() { grep -c '^curl' "$FAKE_LOG" || true; }
   cmp "$DEST" "$FAKE_INSTALLER_SCRIPT"
   grep -qx 'version=9.0.2' "$MARKER"
   grep -qx "sha256=$(fake_sha "$DEST")" "$MARKER"
-  grep -q '^curl -fsSL -o .* https://ffmpeg.example/9.0.2/ffmpeg.zip$' "$FAKE_LOG"
+  grep -q '^curl .* https://ffmpeg.example/9.0.2/ffmpeg.zip$' "$FAKE_LOG"
   grep -qx 'ffmpeg -hide_banner -version' "$FAKE_LOG"
   [[ "$output" == *"ffmpeg 9.0.2 instalado en ~/.local/bin/ffmpeg"* ]] || false
   [[ "$output" == *"ffmpeg -version: ffmpeg version 9.0.2-fake"* ]] || false
