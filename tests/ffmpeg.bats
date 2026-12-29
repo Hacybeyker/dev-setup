@@ -351,15 +351,15 @@ STUB
   [[ "$output" != *"==> ffmpeg"* ]]
 }
 
-@test "doctor avisa si otro ffmpeg va antes en el PATH que el de dev-setup" {
+@test "doctor no alarma por otro ffmpeg antes en el PATH: hb-performance elige el que tiene drawtext" {
   fake_build 9.0.2
   ffmpeg_install >/dev/null
-  run ffmpeg_doctor
-  [[ "$output" != *"va antes en el PATH"* ]]
   make_stub ffmpeg <<'STUB'
 echo "ffmpeg de otro lugar, sin filtros"
 STUB
   run ffmpeg_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ffmpeg es $STUBS/ffmpeg, que va antes en el PATH que el de dev-setup y no tiene drawtext"* ]]
+  [[ "$output" == *"ffmpeg 9.0.2 en ~/.local/bin/ffmpeg, instalado por dev-setup"* ]]
+  [[ "$output" != *"⚠"* ]]
+  [[ "$output" != *"$STUBS/ffmpeg"* ]]
 }

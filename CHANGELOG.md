@@ -6,6 +6,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Fixed
+
+- `doctor` avisaba con ⚠ cuando otro `ffmpeg` iba antes en el `PATH` que el de dev-setup y no tenía `drawtext` (por ejemplo, el de Homebrew). Era una falsa alarma, agregada en la 1.6.0: `hb-performance`, lo único que usa ese `ffmpeg`, no toma el del `PATH` a ciegas, sino el primero con `drawtext` y un codificador H.264 entre el del `PATH`, el de `~/.local/bin` y el `ffmpeg-full` de Homebrew. Se quitó la comprobación.
+
 ## [1.6.0] - 2026-12-28
 
 ### Added
