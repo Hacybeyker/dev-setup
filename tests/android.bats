@@ -88,6 +88,18 @@ setup() {
   [[ "$output" == *"Para instalar lo que falta del SDK de Android (pkg/missing-1 pkg/missing-2), corre dev-setup bootstrap"* ]] || false
 }
 
+@test "update dice de que version a cual paso el Android CLI" {
+  run "$DEV_SETUP" update
+  [[ "$output" == *"Revisado"*"      Android CLI, SDK de Android y skills oficiales de Android"* ]] || false
+  sed -i.bak '2i\
+if [ "$*" = update ]; then : >"$FAKE_LOG.cli"; fi; if [ "$1" = -V ] && [ -e "$FAKE_LOG.cli" ]; then echo 1.2.0; exit 0; fi
+' "$STUBS/android"
+  rm -f "$FAKE_LOG.cli"
+  run "$DEV_SETUP" update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Actualizado:"*"      Android CLI 1.1.0 → 1.2.0"*"Revisado"*"      SDK de Android y skills oficiales de Android"* ]] || false
+}
+
 @test "avisa de las copias de skills que Android Studio ve dos veces, sin borrarlas" {
   mkdir -p "$HOME/.agents/skills/repetida" "$HOME/.android-studio/skills/repetida" "$HOME/.android-studio/skills/enlazada"
   printf 'v1\n' | tee "$HOME/.agents/skills/repetida/SKILL.md" >"$HOME/.android-studio/skills/repetida/SKILL.md"

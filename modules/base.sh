@@ -71,11 +71,14 @@ brewfile_install_hint() {
   return 1
 }
 
-# Versión que tiene Homebrew de una fórmula o cask, como "gh 2.103.3".
+# Versión que tiene Homebrew de una fórmula o cask, como "gh 2.103.3". Después de actualizar, la anterior sigue
+# instalada (HOMEBREW_NO_INSTALL_CLEANUP) y brew lista las dos en cualquier orden: vale la más alta.
 brew_item_version() {
-  local brew="$1" kind="$2" name="$3" flag=--formula
+  local brew="$1" kind="$2" name="$3" flag=--formula line
   [ "$kind" != cask ] || flag=--cask
-  "$brew" list "$flag" --versions "$name" 2>/dev/null | head -n 1
+  line="$("$brew" list "$flag" --versions "$name" 2>/dev/null || true)"
+  [ -n "$line" ] || return 0
+  printf '%s %s\n' "${line%% *}" "$(tr ' ' '\n' <<<"${line#* }" | sort -V | tail -n 1)"
 }
 
 # brew_outdated <brew> <--formula|--cask> [nombres...]: los que tienen versión nueva, separados por espacios.
@@ -335,10 +338,12 @@ base_update() {
   after="$(for name in $managed; do brew_item_version "$brew" "${name%%:*}" "${name#*:}"; done)"
   while IFS='|' read -r kind name; do
     [ -z "$name" ] || summary_add "$kind" "$name"
-  done < <(awk -v failed=" $failed " 'NR == FNR { old[$1] = $0; next }
+  # brew outdated nombra con su tap lo que viene de uno (usuario/tap/nombre) y brew list, no: se compara sin él.
+  done < <(awk -v failed="$failed" 'BEGIN { n = split(failed, names, " "); for (i = 1; i <= n; i++) { sub(/.*\//, "", names[i]); bad[names[i]] = 1 } }
+    NR == FNR { old[$1] = $0; next }
     !NF { next }
     ($1 in old) && old[$1] != $0 { print "actualizado|" old[$1] " → " $NF; next }
-    index(failed, " " $1 " ") { print "fallo|" $1 ": no se pudo actualizar con Homebrew (sigue en " $NF ")"; next }
+    $1 in bad { print "fallo|" $1 ": no se pudo actualizar con Homebrew (sigue en " $NF ")"; next }
     { print "revisado|" $1 }' \
     <(printf '%s\n' "$before") <(printf '%s\n' "$after"))
 }

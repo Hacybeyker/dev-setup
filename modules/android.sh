@@ -263,17 +263,26 @@ android_install() {
   android_warn_duplicates
 }
 
+# android_version <android>: la versión del Android CLI, o nada si no arranca.
+android_version() { { "$1" -V 2>/dev/null || true; } | awk 'NR == 1'; }
+
 android_update() {
-  local android installed package agent agent_skills skill missing="" checked failed=0
+  local android installed package agent agent_skills skill missing="" checked failed=0 before after reviewed="Android CLI, "
   section "Android"
   if ! android="$(android_cmd)"; then
     warn "Falta Android CLI: corre dev-setup bootstrap"
     return 0
   fi
+  before="$(android_version "$android")"
   if ! run_cmd "$android" update; then
     warn "android update falló"
     summary_add fallo "Android CLI: falló android update"
     failed=1
+  fi
+  after="$(android_version "$android")"
+  if [ -n "$before" ] && [ -n "$after" ] && [ "$before" != "$after" ]; then
+    summary_add actualizado "Android CLI $before → $after"
+    reviewed=""
   fi
   installed="$(android_installed_packages "$android" || true)"
   while IFS= read -r package <&3; do
@@ -310,7 +319,7 @@ android_update() {
     [ "$checked" -eq 0 ] || ok "Skills oficiales de Android revisadas para $agent ($checked)"
   done 4< <(android_skill_agent_list)
   if [ "$failed" = 0 ]; then
-    summary_add revisado "Android CLI, SDK de Android y skills oficiales de Android"
+    summary_add revisado "${reviewed}SDK de Android y skills oficiales de Android"
   else
     summary_add revisado "lo demás del Android CLI, su SDK y sus skills oficiales"
   fi
@@ -395,7 +404,7 @@ android_doctor() {
   local android installed package agent agent_skills skill app version
   section "Android"
   if android="$(android_cmd)"; then
-    version="$("$android" -V 2>/dev/null | head -n 1 || true)"
+    version="$(android_version "$android")"
     ok "Android CLI ${version:-} en $android"
   else
     warn "Falta Android CLI"

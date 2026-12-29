@@ -25,7 +25,18 @@ setup() {
   [ "$status" -eq 0 ]
   [ "$(cat "$HOME/.zshrc")" = 'alias ll="ls -l"' ]
   [[ "$output" == *"Sin cambios en $HOME/.zshrc"* ]] || false
-  [[ "$output" == *"==> Lo que te toca"*"Quedó sin aplicar el cambio en ~/.zshrc: vuelve a correr dev-setup bootstrap"* ]] || false
+  [[ "$output" == *"==> Lo que te toca"*"Quedó sin aplicar el cambio en ~/.zshrc: corre dev-setup update en una terminal para revisarlo, o dev-setup update --yes"* ]] || false
+  # Nadie dijo que no: no va con lo omitido por elección.
+  [[ "$output" == *"Sin aplicar:"$'\n'*"      bloque de dev-setup en ~/.zshrc (no hay una terminal donde preguntarte)"* ]] || false
+  [[ "$output" != *"no aceptaste el cambio"* ]] || false
+}
+
+@test "un cambio que rechazas queda como omitido, no como sin aplicar" {
+  load_libs
+  can_prompt() { return 0; }
+  summary_declined "bloque de dev-setup"
+  [ "$(summary_items omitido)" = "bloque de dev-setup (no aceptaste el cambio)" ]
+  [ -z "$(summary_items pendiente)" ]
 }
 
 @test "con el cambio aplicado no queda ningun paso pendiente por el archivo" {

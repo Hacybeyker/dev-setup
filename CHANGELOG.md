@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Fixed
+
+- Si fallaba la actualización de algo que viene de un tap (`kotlin-lsp`), el resumen de `update` decía "Revisado" y terminaba con 0. Ahora queda en "Falló", como lo demás.
+- El resumen de `update` mostraba la versión anterior en vez de la nueva (`kotlin-lsp 271.4960.0 → 271.4960.0`) si Homebrew conservaba las dos, daba por "revisado" el Android CLI aunque se hubiera actualizado y repetía el nombre de testigo.
+- Sin una terminal donde preguntar, el resumen decía que no aceptaste el cambio en un archivo. Ahora va en "Sin aplicar" y dice por qué. El paso pendiente propone `dev-setup update`, que aplica solo eso, y no `bootstrap`, que además instala lo que falte.
+
 ## [1.7.0] - 2026-12-29
 
 ### Added

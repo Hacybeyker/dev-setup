@@ -96,7 +96,7 @@ claude_ensure_settings() {
   if claude_settings_up_to_date; then
     summary_add configurado "configuración de Claude Code (settings.json)"
   else
-    summary_add omitido "configuración de Claude Code (no aceptaste el cambio)"
+    summary_declined "configuración de Claude Code"
   fi
 }
 

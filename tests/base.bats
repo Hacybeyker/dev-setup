@@ -50,6 +50,36 @@ setup() {
   [[ "$output" == *"Actualizado:"$'\n'"      tool-managed 1.0 → 2.0"* ]] || false
 }
 
+@test "update dice la version nueva aunque la anterior siga instalada" {
+  # Como el brew real sin limpieza: lista las dos, y no siempre en el mismo orden.
+  make_stub brew <<'STUB'
+case "$1" in
+  list) [ "$4" = tool-managed ] || exit 1; if [ -e "$FAKE_LOG.up" ]; then echo "tool-managed $FAKE_VERSIONS"; else echo "tool-managed 1.9"; fi ;;
+  outdated) [ "$2" != --formula ] || echo tool-managed ;;
+  upgrade) : >"$FAKE_LOG.up" ;;
+esac
+STUB
+  for versions in "1.10 1.9" "1.9 1.10"; do
+    rm -f "$FAKE_LOG.up"
+    FAKE_VERSIONS="$versions" run "$DEV_SETUP" update
+    [[ "$output" == *"Actualizado:"$'\n'"      tool-managed 1.9 → 1.10"* ]] || false
+  done
+}
+
+@test "si falla la actualizacion de algo de un tap, queda como falla" {
+  # brew outdated lo nombra con su tap y brew list, sin él.
+  make_stub brew <<'STUB'
+case "$1" in
+  list) [ "$4" = tool-managed ] || exit 1; echo "tool-managed 1.0" ;;
+  outdated) [ "$2" != --formula ] || echo usuario/tap/tool-managed ;;
+  upgrade) exit 1 ;;
+esac
+STUB
+  run "$DEV_SETUP" update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Falló:"$'\n'"      tool-managed: no se pudo actualizar con Homebrew (sigue en 1.0)"* ]] || false
+}
+
 @test "update no le pide a Homebrew actualizar lo que ya esta al dia" {
   run "$DEV_SETUP" update
   [ "$status" -eq 0 ]
