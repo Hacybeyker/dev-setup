@@ -230,15 +230,9 @@ ffmpeg_doctor() {
       if ffmpeg_quarantined "$dest"; then
         warn "macOS lo marcó en cuarentena: quita la marca con xattr -d com.apple.quarantine ~/.local/bin/ffmpeg"
       fi
-      # Otro ffmpeg antes en el PATH (por ejemplo, uno de Homebrew) es el que usaría hb-performance.
-      path="$(command -v ffmpeg 2>/dev/null || true)"
-      if [ -n "$path" ] && [ "$path" != "$dest" ]; then
-        if ffmpeg_has_drawtext "$path"; then
-          info "En esta terminal, ffmpeg es $(display_path "$path"), que va antes en el PATH que el de dev-setup"
-        else
-          warn "En esta terminal, ffmpeg es $(display_path "$path"), que va antes en el PATH que el de dev-setup y no tiene drawtext (lo usa hb-performance)"
-        fi
-      fi
+      # Otro ffmpeg antes en el PATH (por ejemplo, el de Homebrew, que no trae drawtext) no es un problema y no se
+      # avisa: hb-performance no usa el del PATH a ciegas. Entre ese, este y el ffmpeg-full de Homebrew, elige el
+      # primero con drawtext y un codificador H.264 (ffmpeg_binary en su perf.py, desde la 0.17.0).
       ;;
     ajeno) warn "$(display_path "$dest") no lo instaló dev-setup: no se toca" ;;
     externo)
