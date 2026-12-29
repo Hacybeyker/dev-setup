@@ -93,6 +93,9 @@ module_groups() {
   esac
 }
 
+# Lo que corre ahora, para decir dónde se detuvo si algo falla sin que nadie lo haya previsto.
+DEV_SETUP_STEP=""
+
 # run_modules <acción>: corre <módulo>_<acción> en los módulos cuyos grupos están activados.
 run_modules() {
   local action="$1" module group
@@ -101,6 +104,7 @@ run_modules() {
     for group in $(module_groups "$module"); do
       group_enabled "$group" || continue 2
     done
+    DEV_SETUP_STEP="$module"
     "${module}_${action}"
   done
 }
@@ -129,9 +133,31 @@ cmd_doctor() {
   shell_doctor
 }
 
+# bootstrap y update nunca se cortan sin decir qué pasó. Un paso que falla lo anota y sigue con los demás; si algo
+# falla sin que nadie lo haya previsto (set -e), un módulo se detiene con die o llega un Ctrl-C, aquí se muestra lo
+# que se alcanzó a hacer. finish la desactiva: si se llegó al cierre normal, no hay nada que agregar.
+on_early_exit() {
+  local status=$?
+  trap - EXIT
+  set +e
+  if [ "$status" -ne 130 ]; then
+    status=1
+    summary_add fallo "se detuvo en el paso '$DEV_SETUP_STEP': los que siguen no corrieron"
+    next_step "Revisa el último error y vuelve a correr dev-setup $1: lo que ya quedó hecho no se repite"
+  fi
+  if ! is_dry_run; then
+    print_summary
+    [ "$status" -eq 130 ] || print_next_steps
+    [ -z "${DEV_SETUP_LOG_FILE:-}" ] || info "Log: $DEV_SETUP_LOG_FILE"
+  fi
+  exit "$status"
+}
+
 cmd_bootstrap() {
   require_macos
   is_dry_run || log_init bootstrap
+  DEV_SETUP_STEP="elegir qué instalar"
+  trap 'on_early_exit bootstrap' EXIT
   config_load
   config_apply_overrides
   section "Qué instalar"
@@ -143,13 +169,17 @@ cmd_bootstrap() {
   use_local_bin
   run_modules install
   run_modules configure
+  DEV_SETUP_STEP=shell
   shell_apply
+  DEV_SETUP_STEP=cierre
   finish
 }
 
 cmd_update() {
   require_macos
   is_dry_run || log_init update
+  DEV_SETUP_STEP="leer tus elecciones"
+  trap 'on_early_exit update' EXIT
   config_load
   config_apply_overrides
   config_warn_orphans
@@ -157,7 +187,9 @@ cmd_update() {
   use_local_bin
   run_modules update
   run_modules configure
+  DEV_SETUP_STEP=shell
   shell_apply
+  DEV_SETUP_STEP=cierre
   finish
 }
 
@@ -186,6 +218,7 @@ finish() {
     print_verify "$(run_modules verify)"
     print_next_steps
   fi
+  trap - EXIT
   section "Listo"
   if is_dry_run; then
     info "Simulación: no se cambió nada"

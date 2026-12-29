@@ -87,7 +87,8 @@ shell_apply() {
   section "Shell ($file)"
   warn_if_unsupported_shell
   before="$({ cksum <"$file"; } 2>/dev/null || true)"
-  ensure_block "$file" "$SHELL_BLOCK_ID" "$(shell_block_content)"
+  # Si no se pudo, ya quedó anotado: no se repite como rechazado.
+  ensure_block "$file" "$SHELL_BLOCK_ID" "$(shell_block_content)" || return 0
   after="$({ cksum <"$file"; } 2>/dev/null || true)"
   if [ "$before" != "$after" ]; then
     SHELL_CHANGED=1

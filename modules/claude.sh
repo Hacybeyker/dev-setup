@@ -90,7 +90,7 @@ claude_ensure_settings() {
   [ -d "$(dirname "$file")" ] || run_cmd mkdir -p "$(dirname "$file")"
   new="$(new_temp_file)"
   claude_merged_settings | jq . >"$new"
-  apply_file_change "$file" "$new"
+  apply_file_change "$file" "$new" || return 0
   is_dry_run && return 0
   if claude_settings_up_to_date; then
     summary_add configurado "configuración de Claude Code (settings.json)"
@@ -212,7 +212,8 @@ claude_configure() {
   claude_ensure_settings
 }
 
-claude_version() { "$1" --version </dev/null 2>/dev/null | head -n 1 | awk '{ print $1 }'; }
+# Versión de Claude Code, o nada si no arranca.
+claude_version() { { "$1" --version </dev/null 2>/dev/null || true; } | awk 'NR == 1 { print $1 }'; }
 
 claude_update() {
   local claude cask markets installed name source group id before after

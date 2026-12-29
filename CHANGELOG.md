@@ -12,6 +12,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Con bash, `bootstrap` creaba `~/.bash_profile` aunque ya tuvieras `~/.profile` o `~/.bash_login`. Bash lee solo el primero que encuentra, así que dejaba de leer el tuyo y se perdían tus variables. Ahora el bloque va en el archivo que bash ya lee. Si te pasó, agrega `. ~/.profile` (o `. ~/.bash_login`) al inicio de `~/.bash_profile`.
 - `doctor`, `bootstrap` y `update` daban por buena una skill HB cuyo enlace estaba roto (por ejemplo, porque moviste el clon de agent-skills). Ahora lo avisan y dicen cómo arreglarlo.
 - Una descarga se quedaba esperando para siempre si el servidor dejaba de responder. Ahora se corta a los 15 segundos sin conectar o a los 30 sin recibir casi nada, se intenta tres veces y el resumen dice qué pasó. Los clones de git por HTTPS también tienen límite (60 segundos).
+- `bootstrap` y `update` podían cortarse sin resumen ni explicación: con el bloque de dev-setup incompleto en el archivo de arranque del shell, con un archivo de solo lectura o con un `claude` que no arranca. Ahora ese paso queda en "Falló", con lo que te toca hacer, y los demás siguen. Si algo falla sin estar previsto, o si cortas con Ctrl-C, igual se muestra lo que se alcanzó a hacer.
 
 ## [1.6.1] - 2026-12-29
 

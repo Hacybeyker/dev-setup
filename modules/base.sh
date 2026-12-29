@@ -150,7 +150,8 @@ base_ensure_homebrew() {
     ok "Homebrew: $brew"
     summary_add ya "Homebrew"
     if ! has_clt; then
-      run_cmd xcode-select --install
+      # Falla si la ventana ya estaba abierta: igual hay que esperar a que termine.
+      run_cmd xcode-select --install || true
       is_dry_run || die "Termina de instalar las Command Line Tools (se abrió una ventana) y vuelve a correr dev-setup bootstrap"
     fi
     return 0
@@ -218,8 +219,12 @@ base_ensure_cli_link() {
     warn "$link ya existe y no apunta a este repo: no lo toco"
     summary_add ya "$link (no es de este repo: no se tocó)"
   else
-    run_cmd mkdir -p "$(dirname "$link")"
-    run_cmd ln -s "$target" "$link"
+    if ! run_cmd mkdir -p "$(dirname "$link")" || ! run_cmd ln -s "$target" "$link"; then
+      error "No se pudo crear $link"
+      summary_add fallo "comando dev-setup: no se pudo crear $(display_path "$link")"
+      next_step "Revisa los permisos de $(display_path "$(dirname "$link")") y vuelve a correr dev-setup bootstrap"
+      return 0
+    fi
     is_dry_run || ok "Comando dev-setup en $link"
     summary_add configurado "comando dev-setup en ~/.local/bin"
   fi

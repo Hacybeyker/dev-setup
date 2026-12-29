@@ -87,3 +87,76 @@ setup() {
   [ "$status" -eq 0 ]
   [[ "$output" != *"Lo que te toca"* ]] || false
 }
+
+@test "un bloque incompleto en el archivo del shell no corta el cierre ni toca el archivo" {
+  export DEV_SETUP_SKIP_OS_CHECK=1
+  printf '# >>> dev-setup >>>\nexport A=1\n' >"$HOME/.zshrc"
+  cp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/before"
+  run "$DEV_SETUP" bootstrap --yes
+  [[ "$output" == *"==> Resumen"*"Falló:"*"~/.zshrc: el bloque 'dev-setup' está incompleto o repetido (no se tocó)"* ]] || false
+  [[ "$output" == *"==> Lo que te toca"*"Corrige ~/.zshrc: debe tener una sola línea"* ]] || false
+  [[ "$output" != *"no aceptaste el cambio"* ]] || false
+  cmp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/before"
+}
+
+@test "un archivo que no se puede escribir queda igual, como falla, y lo demas sigue" {
+  export DEV_SETUP_SKIP_OS_CHECK=1
+  mkdir -p "$HOME/.claude"
+  printf '{"mia":1}\n' >"$HOME/.claude/settings.json"
+  # cp falso: falla solo al escribir settings.json, como con un archivo de solo lectura (que root sí puede escribir).
+  make_stub cp <<'STUB'
+for last in "$@"; do :; done
+case "$last" in */settings.json) echo "cp: $last: Permission denied" >&2; exit 1 ;; esac
+exec /bin/cp "$@"
+STUB
+  run "$DEV_SETUP" bootstrap --yes
+  [[ "$output" == *"Falló:"*"~/.claude/settings.json: no se pudo escribir"* ]] || false
+  [[ "$output" == *"Revisa los permisos de ~/.claude/settings.json"* ]] || false
+  [[ "$output" != *"no aceptaste el cambio"* ]] || false
+  [ "$(cat "$HOME/.claude/settings.json")" = '{"mia":1}' ]
+  grep -qx '# >>> dev-setup >>>' "$HOME/.zshrc"
+}
+
+@test "sin respaldo no se escribe el archivo" {
+  printf 'mio\n' >"$HOME/archivo"
+  printf 'nuevo\n' >"$BATS_TEST_TMPDIR/nuevo"
+  make_stub cp <<'STUB'
+case "$1" in -p) exit 1 ;; esac
+exec /bin/cp "$@"
+STUB
+  DEV_SETUP_ASSUME_YES=1
+  if apply_file_change "$HOME/archivo" "$BATS_TEST_TMPDIR/nuevo" >/dev/null 2>&1; then false; fi
+  [ "$(cat "$HOME/archivo")" = mio ]
+  [ ! -e "$BATS_TEST_TMPDIR/nuevo" ]
+}
+
+@test "un claude que no arranca no corta update" {
+  export DEV_SETUP_SKIP_OS_CHECK=1
+  make_stub claude <<'STUB'
+exit 1
+STUB
+  run "$DEV_SETUP" update --yes
+  [[ "$output" == *"==> Claude Code"*"==> Shell"*"==> Resumen"*"==> Listo"* ]] || false
+}
+
+@test "si algo falla sin estar previsto, se dice en que paso y se muestra lo hecho" {
+  export DEV_SETUP_SKIP_OS_CHECK=1
+  cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$REPO_ROOT/modules" "$BATS_TEST_TMPDIR/"
+  printf 'repos_install() { return 7; }\n' >>"$BATS_TEST_TMPDIR/modules/repos.sh"
+  run "$BATS_TEST_TMPDIR/bin/dev-setup" bootstrap --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"==> Resumen"*"Instalado:"*"tool-missing"*"Falló:"*"se detuvo en el paso 'repos': los que siguen no corrieron"* ]] || false
+  [[ "$output" == *"Lo que te toca"*"vuelve a correr dev-setup bootstrap"*"Log: $HOME/Library/Logs/dev-setup/"* ]] || false
+  [[ "$output" != *"==> Listo"* ]] || false
+}
+
+@test "Ctrl-C muestra lo que se alcanzo a hacer y sale con 130" {
+  export DEV_SETUP_SKIP_OS_CHECK=1
+  cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$REPO_ROOT/modules" "$BATS_TEST_TMPDIR/"
+  # shellcheck disable=SC2016
+  printf 'repos_install() { kill -INT $$; }\n' >>"$BATS_TEST_TMPDIR/modules/repos.sh"
+  run "$BATS_TEST_TMPDIR/bin/dev-setup" bootstrap --yes
+  [ "$status" -eq 130 ]
+  [[ "$output" == *"Interrumpido"*"==> Resumen"*"Instalado:"*"tool-missing"* ]] || false
+  [[ "$output" != *"se detuvo en el paso"* ]] || false
+}
