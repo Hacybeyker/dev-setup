@@ -14,14 +14,14 @@ setup() {
   rmdir "$HOME/Applications/Android Studio.app"
   run studio_configure
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no está instalado"* ]]
+  [[ "$output" == *"no está instalado"* ]] || false
   [ ! -e "$HOME/Library" ]
 }
 
 @test "sin configuracion pide abrir Android Studio una vez" {
   run studio_configure
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ábrelo una vez"* ]]
+  [[ "$output" == *"ábrelo una vez"* ]] || false
   [ ! -e "$HOME/Library" ]
 }
 
@@ -56,7 +56,7 @@ setup() {
   cp "$VMOPTIONS" "$BATS_TEST_TMPDIR/before"
   run studio_configure
   [ "$status" -eq 0 ]
-  [[ "$output" == *"-Xmx2048m (se respeta)"* ]]
+  [[ "$output" == *"-Xmx2048m (se respeta)"* ]] || false
   cmp "$VMOPTIONS" "$BATS_TEST_TMPDIR/before"
 }
 
@@ -82,6 +82,6 @@ setup() {
   [ ! -e "$VMOPTIONS" ]
   run studio_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"propone -Xmx4096m"* ]]
+  [[ "$output" == *"propone -Xmx4096m"* ]] || false
   [ ! -e "$VMOPTIONS" ]
 }

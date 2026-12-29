@@ -9,11 +9,11 @@ setup() {
 @test "doctor clasifica los paquetes del SDK y las skills" {
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Android CLI 1.1.0"* ]]
-  [[ "$output" == *"✔ pkg-installed"* ]]
-  [[ "$output" == *"pkg/missing-1: falta"* ]]
-  [[ "$output" == *"✔ skill-installed"* ]]
-  [[ "$output" == *"skill-missing: falta"* ]]
+  [[ "$output" == *"Android CLI 1.1.0"* ]] || false
+  [[ "$output" == *"✔ pkg-installed"* ]] || false
+  [[ "$output" == *"pkg/missing-1: falta"* ]] || false
+  [[ "$output" == *"✔ skill-installed"* ]] || false
+  [[ "$output" == *"skill-missing: falta"* ]] || false
   [ "$(grep -cE 'android (sdk install|skills add)' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -49,9 +49,9 @@ setup() {
   printf 'DEV_SETUP_ANDROID_SKILL_AGENTS=claude-code,github-copilot\n' >"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Skills oficiales de Android (claude-code,github-copilot)"* ]]
-  [[ "$output" == *"✔ skill-installed (claude-code)"* ]]
-  [[ "$output" == *"skill-installed: falta para github-copilot"* ]]
+  [[ "$output" == *"Skills oficiales de Android (claude-code,github-copilot)"* ]] || false
+  [[ "$output" == *"✔ skill-installed (claude-code)"* ]] || false
+  [[ "$output" == *"skill-installed: falta para github-copilot"* ]] || false
   [ "$(grep -c 'android skills add' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -64,8 +64,8 @@ setup() {
 @test "bootstrap --dry-run anuncia los cambios de Android sin hacerlos" {
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"*"sdk install pkg/missing-1 pkg/missing-2"* ]]
-  [[ "$output" == *"[dry-run]"*"skills add --agent=claude-code skill-missing"* ]]
+  [[ "$output" == *"[dry-run]"*"sdk install pkg/missing-1 pkg/missing-2"* ]] || false
+  [[ "$output" == *"[dry-run]"*"skills add --agent=claude-code skill-missing"* ]] || false
   [ "$(grep -cE 'android (sdk install|skills add)' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -73,7 +73,7 @@ setup() {
   rm "$STUBS/android"
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"dl.google.com/android/cli/latest/darwin_"*"/install.sh"* ]]
+  [[ "$output" == *"dl.google.com/android/cli/latest/darwin_"*"/install.sh"* ]] || false
 }
 
 @test "update actualiza el CLI y solo lo que dev-setup instala" {
@@ -84,8 +84,8 @@ setup() {
   [ "$(grep -c 'android sdk update' "$FAKE_LOG")" -eq 1 ]
   grep -qx 'android skills update --agent=claude-code skill-installed' "$FAKE_LOG"
   [ "$(grep -c 'android skills update' "$FAKE_LOG")" -eq 1 ]
-  [[ "$output" == *"pkg/missing-1: falta"* ]]
-  [[ "$output" == *"Para instalar lo que falta del SDK de Android (pkg/missing-1 pkg/missing-2), corre dev-setup bootstrap"* ]]
+  [[ "$output" == *"pkg/missing-1: falta"* ]] || false
+  [[ "$output" == *"Para instalar lo que falta del SDK de Android (pkg/missing-1 pkg/missing-2), corre dev-setup bootstrap"* ]] || false
 }
 
 @test "avisa de las copias de skills que Android Studio ve dos veces, sin borrarlas" {
@@ -94,8 +94,8 @@ setup() {
   ln -s "$BATS_TEST_TMPDIR" "$HOME/.agents/skills/enlazada"
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"repetida también está copiada en ~/.agents/skills"*"rm -rf ~/.agents/skills/repetida"* ]]
-  [[ "$output" != *"enlazada"*"~/.agents/skills"* ]]
+  [[ "$output" == *"repetida también está copiada en ~/.agents/skills"*"rm -rf ~/.agents/skills/repetida"* ]] || false
+  [[ "$output" != *"enlazada"*"~/.agents/skills"* ]] || false
   [ -d "$HOME/.agents/skills/repetida" ]
 }
 
@@ -105,16 +105,16 @@ setup() {
   printf 'v2\n' >"$HOME/.android-studio/skills/repetida/SKILL.md"
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"⚠ repetida en ~/.agents/skills es distinta"*"probablemente desactualizada"* ]]
+  [[ "$output" == *"⚠ repetida en ~/.agents/skills es distinta"*"probablemente desactualizada"* ]] || false
   [ "$(cat "$HOME/.agents/skills/repetida/SKILL.md")" = v1 ]
 }
 
 @test "detecta Android Studio instalado por Toolbox en ~/Applications" {
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"Falta Android Studio: instálalo desde JetBrains Toolbox"* ]]
+  [[ "$output" == *"Falta Android Studio: instálalo desde JetBrains Toolbox"* ]] || false
   mkdir -p "$HOME/Applications/Android Studio.app"
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"Android Studio: $HOME/Applications/Android Studio.app"* ]]
+  [[ "$output" == *"Android Studio: $HOME/Applications/Android Studio.app"* ]] || false
 }
 
 @test "las skills se revisan con android skills list, no buscando carpetas" {
@@ -123,24 +123,24 @@ setup() {
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
   grep -qx 'android skills list --agent=claude-code' "$FAKE_LOG"
-  [[ "$output" == *"✔ skill-installed (claude-code)"* ]]
-  [[ "$output" == *"skill-missing: falta para claude-code"* ]]
+  [[ "$output" == *"✔ skill-installed (claude-code)"* ]] || false
+  [[ "$output" == *"skill-missing: falta para claude-code"* ]] || false
 }
 
 @test "las listas reales de Android son validas" {
   load_libs
   run list_entries "$REPO_ROOT/android/sdk-packages.txt"
   [ "$status" -eq 0 ]
-  [[ "$output" == *platform-tools* ]]
+  [[ "$output" == *platform-tools* ]] || false
   # Una o dos columnas: el paquete y, si lo tiene, un grupo que existe.
   while read -r package group extra; do
     [ -n "$package" ] && [ -z "$extra" ]
     [ -z "$group" ] || is_group "$group"
   done <<<"$output"
-  [[ "$output" == *"emulator emulator"* ]]
+  [[ "$output" == *"emulator emulator"* ]] || false
   run list_entries "$REPO_ROOT/android/skills.txt"
-  [[ "$output" == *android-cli* ]]
-  [[ "$output" != *testing-setup* ]]
+  [[ "$output" == *android-cli* ]] || false
+  [[ "$output" != *testing-setup* ]] || false
 }
 
 @test "list_entries ignora comentarios, espacios y lineas vacias" {
@@ -155,11 +155,11 @@ setup() {
   printf 'DEV_SETUP_ANDROID_SKILL_AGENTS=claude-code,copylot\n' >"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no reconoce el agente 'copylot'"* ]]
+  [[ "$output" == *"no reconoce el agente 'copylot'"* ]] || false
   grep -qx 'android skills add --agent=claude-code skill-missing' "$FAKE_LOG"
   [ "$(grep -c 'skills add --agent=copylot' "$FAKE_LOG")" -eq 0 ]
-  [[ "$output" == *"Lo que te toca"*"Android CLI no reconoce copylot"* ]]
-  [[ "$output" == *"==> Shell"* ]]
+  [[ "$output" == *"Lo que te toca"*"Android CLI no reconoce copylot"* ]] || false
+  [[ "$output" == *"==> Shell"* ]] || false
 }
 
 @test "doctor y update avisan del agente desconocido en vez de marcar las skills como faltantes" {
@@ -167,8 +167,8 @@ setup() {
   printf 'DEV_SETUP_ANDROID_SKILL_AGENTS=copylot\n' >"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no reconoce el agente 'copylot'"* ]]
-  [[ "$output" != *"falta para copylot"* ]]
+  [[ "$output" == *"no reconoce el agente 'copylot'"* ]] || false
+  [[ "$output" != *"falta para copylot"* ]] || false
   run "$DEV_SETUP" update
   [ "$status" -eq 0 ]
   [ "$(grep -c 'skills update --agent=copylot' "$FAKE_LOG")" -eq 0 ]
@@ -178,8 +178,8 @@ setup() {
   printf 'DEV_SETUP_ANDROID_SKILL_AGENTS=android-studio,claude-code\n' >"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"android-studio se omite"* ]]
-  [[ "$output" == *"Skills oficiales de Android (claude-code)"* ]]
+  [[ "$output" == *"android-studio se omite"* ]] || false
+  [[ "$output" == *"Skills oficiales de Android (claude-code)"* ]] || false
   [ "$(grep -c -- '--agent=android-studio' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -188,17 +188,17 @@ setup() {
   mkdir -p "$HOME/.agents/skills/skill-installed" "$HOME/.android-studio/skills/skill-installed"
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Con common, Android Studio ve dos veces"* ]]
-  [[ "$output" != *"rm -rf ~/.agents/skills"* ]]
+  [[ "$output" == *"Con common, Android Studio ve dos veces"* ]] || false
+  [[ "$output" != *"rm -rf ~/.agents/skills"* ]] || false
 }
 
 @test "si solo queda android-studio, no instala skills para ningun agente" {
   printf 'DEV_SETUP_ANDROID_SKILL_AGENTS=android-studio\n' >"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Skills oficiales de Android (solo Android Studio, que ya las trae)"* ]]
-  [[ "$output" != *"android-studio se omite"* ]]
-  [[ "$output" != *"no reconoce"* ]]
+  [[ "$output" == *"Skills oficiales de Android (solo Android Studio, que ya las trae)"* ]] || false
+  [[ "$output" != *"android-studio se omite"* ]] || false
+  [[ "$output" != *"no reconoce"* ]] || false
   [ "$(grep -c 'android skills' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -206,10 +206,10 @@ setup() {
   rm "$STUBS/android"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo descargar"*"Sin Android CLI se saltan el SDK"* ]]
-  [[ "$output" == *"==> Shell"* ]]
-  [[ "$output" == *"Falló:"$'\n'"      Android CLI: no se pudo descargar de dl.google.com"* ]]
-  [[ "$output" == *"Lo que te toca"*"Android CLI no se instaló: no se pudo descargar de dl.google.com"* ]]
+  [[ "$output" == *"No se pudo descargar"*"Sin Android CLI se saltan el SDK"* ]] || false
+  [[ "$output" == *"==> Shell"* ]] || false
+  [[ "$output" == *"Falló:"$'\n'"      Android CLI: no se pudo descargar de dl.google.com"* ]] || false
+  [[ "$output" == *"Lo que te toca"*"Android CLI no se instaló: no se pudo descargar de dl.google.com"* ]] || false
 }
 
 @test "sin el grupo emulator no instala el emulador ni su imagen" {
@@ -234,8 +234,8 @@ EOF
   run "$DEV_SETUP" bootstrap --yes --without android
   [ "$status" -eq 0 ]
   [ "$(grep -c 'dl.google.com\|get.perfetto.dev' "$FAKE_LOG")" -eq 0 ]
-  [[ "$output" != *"==> Android"* ]]
-  [[ "$output" != *"==> Perfetto"* ]]
+  [[ "$output" != *"==> Android"* ]] || false
+  [[ "$output" != *"==> Perfetto"* ]] || false
 }
 
 @test "el bloque del shell agrega emulator aunque platform-tools ya este en el PATH" {
@@ -243,7 +243,7 @@ EOF
   sdk="$BATS_TEST_TMPDIR/sdk"
   mkdir -p "$sdk/platform-tools" "$sdk/emulator"
   result="$(ANDROID_HOME="$sdk" PATH="/usr/bin:/bin:$sdk/platform-tools" bash -c "$(android_shell)"$'\nprintf %s "$PATH"')"
-  [[ ":$result:" == *":$sdk/emulator:"* ]]
+  [[ ":$result:" == *":$sdk/emulator:"* ]] || false
   [ "$(printf '%s' "$result" | tr ':' '\n' | grep -cx "$sdk/platform-tools")" -eq 1 ]
 }
 
@@ -273,8 +273,8 @@ EOF
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
   grep -qx 'android skills add --agent=claude-code skill-missing' "$FAKE_LOG"
-  [[ "$output" == *"claude-code: 1 ya estaba, 1 instalada (skill-missing)"* ]]
-  [[ "$output" != *"ya está para"* ]]
+  [[ "$output" == *"claude-code: 1 ya estaba, 1 instalada (skill-missing)"* ]] || false
+  [[ "$output" != *"ya está para"* ]] || false
   grep -q 'skill-installed ya está para claude-code' "$HOME"/Library/Logs/dev-setup/*.log
 }
 
@@ -283,8 +283,8 @@ EOF
   printf 'DEV_SETUP_ANDROID_SKILL_AGENTS=claude-code,github-copilot\n' >>"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"claude-code: las 2 ya están"* ]]
-  [[ "$output" == *"github-copilot: 1 ya estaba, 1 instalada (skill-missing)"* ]]
+  [[ "$output" == *"claude-code: las 2 ya están"* ]] || false
+  [[ "$output" == *"github-copilot: 1 ya estaba, 1 instalada (skill-missing)"* ]] || false
   [ "$(grep -c 'android skills add' "$FAKE_LOG")" -eq 1 ]
 }
 
@@ -292,11 +292,11 @@ EOF
   export FAKE_ANDROID_SKILLS=""
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"claude-code: las 2 instaladas"* ]]
+  [[ "$output" == *"claude-code: las 2 instaladas"* ]] || false
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"*"skills add --agent=claude-code skill-installed"* ]]
-  [[ "$output" != *"instaladas"* ]]
+  [[ "$output" == *"[dry-run]"*"skills add --agent=claude-code skill-installed"* ]] || false
+  [[ "$output" != *"instaladas"* ]] || false
 }
 
 @test "si una skill oficial falla, queda en su linea y el resto en la del agente" {
@@ -307,9 +307,9 @@ printf 'android %s\n' "$*" >>"$FAKE_LOG"
 exit 0
 STUB
   run "$DEV_SETUP" bootstrap --yes
-  [[ "$output" == *"✖ No se pudo instalar la skill skill-missing para claude-code: el detalle está en el log"* ]]
-  [[ "$output" == *"✔ claude-code: 1 ya estaba"$'\n'* ]]
-  [[ "$output" != *"instalada"* ]]
+  [[ "$output" == *"✖ No se pudo instalar la skill skill-missing para claude-code: el detalle está en el log"* ]] || false
+  [[ "$output" == *"✔ claude-code: 1 ya estaba"$'\n'* ]] || false
+  [[ "$output" != *"instalada"* ]] || false
 }
 
 @test "doctor dice que JDK usa la terminal y que linea del shell define JAVA_HOME" {
@@ -319,17 +319,17 @@ STUB
   printf 'export JAVA_HOME=%s\n' "$JAVA_HOME" >"$HOME/.zshrc"
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"JAVA_HOME: $JAVA_HOME (JDK 11.0.20)"* ]]
-  [[ "$output" == *"dev-setup propone el JDK 17 para la terminal, pero respeta tu JAVA_HOME: lo define la línea 1 de ~/.zshrc"* ]]
+  [[ "$output" == *"JAVA_HOME: $JAVA_HOME (JDK 11.0.20)"* ]] || false
+  [[ "$output" == *"dev-setup propone el JDK 17 para la terminal, pero respeta tu JAVA_HOME: lo define la línea 1 de ~/.zshrc"* ]] || false
 }
 
 @test "doctor no comenta un JAVA_HOME que ya es el JDK propuesto, y avisa si la carpeta no existe" {
   mkdir -p "$HOME/jdks/jdk-17"
   printf 'JAVA_VERSION="17.0.9"\n' >"$HOME/jdks/jdk-17/release"
   JAVA_HOME="$HOME/jdks/jdk-17" run "$DEV_SETUP" doctor
-  [[ "$output" == *"(JDK 17.0.9)"* ]]
-  [[ "$output" != *"dev-setup propone el JDK"* ]]
+  [[ "$output" == *"(JDK 17.0.9)"* ]] || false
+  [[ "$output" != *"dev-setup propone el JDK"* ]] || false
   JAVA_HOME="$HOME/no-existe" run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"JAVA_HOME apunta a una carpeta que no existe: $HOME/no-existe"* ]]
+  [[ "$output" == *"JAVA_HOME apunta a una carpeta que no existe: $HOME/no-existe"* ]] || false
 }

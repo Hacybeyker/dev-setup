@@ -15,7 +15,7 @@ setup() {
   DEV_SETUP_DRY_RUN=1
   run run_cmd touch "$HOME/archivo"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] touch"* ]]
+  [[ "$output" == *"[dry-run] touch"* ]] || false
   [ ! -e "$HOME/archivo" ]
 }
 
@@ -78,12 +78,12 @@ setup() {
 @test "si la descarga falla, run_remote_installer no corre nada y deja el motivo" {
   run run_remote_installer https://example.com/install.sh
   [ "$status" -eq 1 ]
-  [[ "$output" == *"No se pudo descargar https://example.com/install.sh"* ]]
+  [[ "$output" == *"No se pudo descargar https://example.com/install.sh"* ]] || false
   if run_remote_installer https://example.com/install.sh 2>/dev/null; then false; fi
   [ "$REMOTE_INSTALLER_ERROR" = "no se pudo descargar de example.com: revisa tu conexión" ]
   installer_failed Ejemplo
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"Ejemplo no se instaló: no se pudo descargar de example.com"* ]]
-  [[ "$DEV_SETUP_SUMMARY" == *"fallo|Ejemplo: no se pudo descargar de example.com"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"Ejemplo no se instaló: no se pudo descargar de example.com"* ]] || false
+  [[ "$DEV_SETUP_SUMMARY" == *"fallo|Ejemplo: no se pudo descargar de example.com"* ]] || false
 }
 
 @test "si el servidor rechaza la descarga, el motivo dice el codigo HTTP" {
@@ -99,7 +99,7 @@ STUB
   export FAKE_INSTALLER_SCRIPT="$BATS_TEST_TMPDIR/instalador.sh"
   printf 'printf "export PATH=x\\n" >>"$HOME/.bash_profile"\n' >"$FAKE_INSTALLER_SCRIPT"
   run_remote_installer https://example.com/install.sh 2>/dev/null
-  [[ "$DEV_SETUP_SUMMARY" == *"externo|~/.bash_profile (instalador de example.com)"* ]]
+  [[ "$DEV_SETUP_SUMMARY" == *"externo|~/.bash_profile (instalador de example.com)"* ]] || false
 }
 
 @test "si el instalador falla, run_remote_installer devuelve su codigo" {
@@ -107,13 +107,13 @@ STUB
   printf 'exit 3\n' >"$FAKE_INSTALLER_SCRIPT"
   run run_remote_installer https://example.com/install.sh
   [ "$status" -eq 3 ]
-  [[ "$output" == *"falló (código 3)"* ]]
+  [[ "$output" == *"falló (código 3)"* ]] || false
 }
 
 @test "en dry-run, run_remote_installer solo anuncia la descarga" {
   DEV_SETUP_DRY_RUN=1 run run_remote_installer https://example.com/install.sh X=1
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] curl -fsSL https://example.com/install.sh | X=1 bash"* ]]
+  [[ "$output" == *"[dry-run] curl -fsSL https://example.com/install.sh | X=1 bash"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
@@ -135,5 +135,5 @@ STUB
 
 @test "en dry-run no hay aviso de instaladores" {
   DEV_SETUP_DRY_RUN=1 run run_remote_installer https://example.com/install.sh
-  [[ "$output" != *"Si un instalador oficial"* ]]
+  [[ "$output" != *"Si un instalador oficial"* ]] || false
 }

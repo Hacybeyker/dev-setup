@@ -59,7 +59,7 @@ NVM
 @test "si falla la descarga de nvm avisa y sigue" {
   run node_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo instalar nvm"* ]]
+  [[ "$output" == *"No se pudo instalar nvm"* ]] || false
   [ "$(grep -c '^nvm ' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -70,7 +70,7 @@ STUB
   node_path() { command -v node; }
   run node_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"v22.0.0"*"se respeta"* ]]
+  [[ "$output" == *"v22.0.0"*"se respeta"* ]] || false
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
   [ ! -e "$HOME/.nvm" ]
 }
@@ -81,7 +81,7 @@ exit 0
 STUB
   run node_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"lo gestiona fnm"* ]]
+  [[ "$output" == *"lo gestiona fnm"* ]] || false
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -98,15 +98,15 @@ STUB
   mkdir -p "$HOME/.nvm/versions/node/v22.1.0"
   run node_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"v22.1.0"* ]]
+  [[ "$output" == *"v22.1.0"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
 @test "dry-run no descarga nada" {
   DEV_SETUP_DRY_RUN=1 run node_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"*"nvm-sh/nvm/v0.40.8"* ]]
-  [[ "$output" == *"nvm install --lts"* ]]
+  [[ "$output" == *"[dry-run]"*"nvm-sh/nvm/v0.40.8"* ]] || false
+  [[ "$output" == *"nvm install --lts"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
@@ -122,7 +122,7 @@ STUB
   make_fake_nvm 0.41.0 git
   run node_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"nvm 0.41.0"* ]]
+  [[ "$output" == *"nvm 0.41.0"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
@@ -130,7 +130,7 @@ STUB
   make_fake_nvm 0.39.7
   run node_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"se actualiza por su cuenta"* ]]
+  [[ "$output" == *"se actualiza por su cuenta"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
@@ -144,7 +144,7 @@ STUB
 }
 
 @test "el bloque de zsh carga nvm solo con el grupo activo" {
-  [[ "$(node_shell)" == *'nvm.sh'* ]]
+  [[ "$(node_shell)" == *'nvm.sh'* ]] || false
   DEV_SETUP_NODE=0
   [ -z "$(node_shell)" ]
 }

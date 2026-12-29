@@ -9,28 +9,28 @@ setup() {
 @test "doctor lista cada skill HB y dice en que carpeta le falta el enlace" {
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"==> Skills HB (agent-skills)"* ]]
-  [[ "$output" == *"agent-skills en $DEV_SETUP_AGENT_SKILLS_DIR"* ]]
-  [[ "$output" == *"hb-fake: falta su enlace en ~/.claude/skills y ~/.agents/skills"* ]]
+  [[ "$output" == *"==> Skills HB (agent-skills)"* ]] || false
+  [[ "$output" == *"agent-skills en $DEV_SETUP_AGENT_SKILLS_DIR"* ]] || false
+  [[ "$output" == *"hb-fake: falta su enlace en ~/.claude/skills y ~/.agents/skills"* ]] || false
   "$DEV_SETUP" bootstrap >/dev/null
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"✔ hb-fake"* ]]
-  [[ "$output" == *"Enlazadas en ~/.claude/skills (Claude Code) y ~/.agents/skills (Copilot, Junie, Codex y Gemini en Android Studio)"* ]]
+  [[ "$output" == *"✔ hb-fake"* ]] || false
+  [[ "$output" == *"Enlazadas en ~/.claude/skills (Claude Code) y ~/.agents/skills (Copilot, Junie, Codex y Gemini en Android Studio)"* ]] || false
   rm "$HOME/.agents/skills/hb-fake"
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"hb-fake: falta su enlace en ~/.agents/skills"* ]]
+  [[ "$output" == *"hb-fake: falta su enlace en ~/.agents/skills"* ]] || false
 }
 
 @test "bootstrap muestra las skills HB en una linea y solo los avisos de install.sh" {
   export FAKE_SKILLS_WARNING="⚠️  algo existe y no es un enlace: no lo toco"
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"==> Skills HB (agent-skills)"* ]]
-  [[ "$output" == *"1 enlazada en ~/.claude/skills y ~/.agents/skills: hb-fake"* ]]
-  [[ "$output" == *"algo existe y no es un enlace"* ]]
-  [[ "$output" != *"✔ $HOME/.claude/skills/hb-fake"* ]]
+  [[ "$output" == *"==> Skills HB (agent-skills)"* ]] || false
+  [[ "$output" == *"1 enlazada en ~/.claude/skills y ~/.agents/skills: hb-fake"* ]] || false
+  [[ "$output" == *"algo existe y no es un enlace"* ]] || false
+  [[ "$output" != *"✔ $HOME/.claude/skills/hb-fake"* ]] || false
   grep -q "✔ $HOME/.claude/skills/hb-fake" "$HOME"/Library/Logs/dev-setup/*.log
-  [[ "$output" == *"Configurado:"*"skills HB en ~/.claude/skills y ~/.agents/skills (1)"* ]]
+  [[ "$output" == *"Configurado:"*"skills HB en ~/.claude/skills y ~/.agents/skills (1)"* ]] || false
 }
 
 @test "la lista de skills HB sale del clon: una skill nueva aparece sola" {
@@ -38,38 +38,38 @@ setup() {
   printf -- '---\nname: hb-otra\n---\n' >"$DEV_SETUP_AGENT_SKILLS_DIR/skills/hb-otra/SKILL.md"
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"2 enlazadas en ~/.claude/skills y ~/.agents/skills: hb-fake, hb-otra"* ]]
+  [[ "$output" == *"2 enlazadas en ~/.claude/skills y ~/.agents/skills: hb-fake, hb-otra"* ]] || false
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"✔ hb-fake"*"✔ hb-otra"* ]]
-  [[ "$output" != *"sin-skill-md"* ]]
+  [[ "$output" == *"✔ hb-fake"*"✔ hb-otra"* ]] || false
+  [[ "$output" != *"sin-skill-md"* ]] || false
 }
 
 @test "si los enlaces ya estaban, las skills HB no quedan como configuradas" {
   "$DEV_SETUP" bootstrap >/dev/null
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" != *"skills HB en ~/.claude/skills y ~/.agents/skills"* ]]
-  [[ "$output" == *"Ya estaba (se respetó):"*"skills HB enlazadas (1)"* ]]
+  [[ "$output" != *"skills HB en ~/.claude/skills y ~/.agents/skills"* ]] || false
+  [[ "$output" == *"Ya estaba (se respetó):"*"skills HB enlazadas (1)"* ]] || false
 }
 
 @test "la seccion testigo muestra la skill testigo-flows, copiada o enlazada" {
   skill="$HOME/.claude/skills/testigo-flows"
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"Sin la skill testigo-flows (opcional, para escribir flows con IA): la instala testigo setup"* ]]
+  [[ "$output" == *"Sin la skill testigo-flows (opcional, para escribir flows con IA): la instala testigo setup"* ]] || false
   mkdir -p "$skill"
   printf -- '---\nname: testigo-flows\n---\n' >"$skill/SKILL.md"
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"==> testigo"*"Skill testigo-flows en ~/.claude/skills"* ]]
-  [[ "$output" != *"(enlace a"* ]]
+  [[ "$output" == *"==> testigo"*"Skill testigo-flows en ~/.claude/skills"* ]] || false
+  [[ "$output" != *"(enlace a"* ]] || false
   run "$DEV_SETUP" bootstrap
-  [[ "$output" == *"==> testigo"*"Skill testigo-flows en ~/.claude/skills"* ]]
+  [[ "$output" == *"==> testigo"*"Skill testigo-flows en ~/.claude/skills"* ]] || false
   mv "$skill" "$BATS_TEST_TMPDIR/testigo-flows"
   ln -s "$BATS_TEST_TMPDIR/testigo-flows" "$skill"
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"Skill testigo-flows en ~/.claude/skills (enlace a $BATS_TEST_TMPDIR/testigo-flows)"* ]]
+  [[ "$output" == *"Skill testigo-flows en ~/.claude/skills (enlace a $BATS_TEST_TMPDIR/testigo-flows)"* ]] || false
   rm -rf "$BATS_TEST_TMPDIR/testigo-flows"
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"Skill testigo-flows: ~/.claude/skills/testigo-flows es un enlace roto"* ]]
+  [[ "$output" == *"Skill testigo-flows: ~/.claude/skills/testigo-flows es un enlace roto"* ]] || false
   [ -L "$skill" ]
 }
 
@@ -77,8 +77,8 @@ setup() {
   rm "$STUBS/claude"
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"==> testigo"* ]]
-  [[ "$output" != *"testigo-flows"* ]]
+  [[ "$output" == *"==> testigo"* ]] || false
+  [[ "$output" != *"testigo-flows"* ]] || false
 }
 
 @test "sin el grupo skills no clona agent-skills ni instala testigo" {
@@ -88,7 +88,7 @@ setup() {
   [ "$status" -eq 0 ]
   [ ! -e "$DEV_SETUP_AGENT_SKILLS_DIR" ]
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
-  [[ "$output" == *"Omitido por tu elección:"*skills* ]]
+  [[ "$output" == *"Omitido por tu elección:"*skills* ]] || false
 }
 
 @test "bootstrap corre install.sh del clon existente" {
@@ -117,7 +117,7 @@ setup() {
   printf 'mio\n' >"$DEV_SETUP_AGENT_SKILLS_DIR/notas.txt"
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no es un clon de agent-skills: no lo toco"* ]]
+  [[ "$output" == *"no es un clon de agent-skills: no lo toco"* ]] || false
   [ "$(ls "$DEV_SETUP_AGENT_SKILLS_DIR")" = notas.txt ]
 }
 
@@ -125,7 +125,7 @@ setup() {
   rm -rf "$DEV_SETUP_AGENT_SKILLS_DIR"
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] git clone"* ]]
+  [[ "$output" == *"[dry-run] git clone"* ]] || false
   [ ! -e "$DEV_SETUP_AGENT_SKILLS_DIR" ]
 }
 
@@ -133,14 +133,14 @@ setup() {
   rm "$STUBS/testigo"
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"raw.githubusercontent.com/Hacybeyker/testigo/HEAD/install.sh"* ]]
-  [[ "$output" == *"[dry-run]"*"testigo setup"* ]]
+  [[ "$output" == *"raw.githubusercontent.com/Hacybeyker/testigo/HEAD/install.sh"* ]] || false
+  [[ "$output" == *"[dry-run]"*"testigo setup"* ]] || false
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
 }
 
 @test "update actualiza testigo solo si lo instalo su instalador oficial" {
   run "$DEV_SETUP" update
-  [[ "$output" == *"testigo instalado de otra forma"* ]]
+  [[ "$output" == *"testigo instalado de otra forma"* ]] || false
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
   mkdir -p "$HOME/.testigo/cli/1.0/bin" "$HOME/.local/bin"
   cp "$STUBS/testigo" "$HOME/.testigo/cli/1.0/bin/testigo"
@@ -152,7 +152,7 @@ setup() {
 @test "update avisa si git pull no puede avanzar sin merge y vuelve a enlazar" {
   run "$DEV_SETUP" update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo actualizar $DEV_SETUP_AGENT_SKILLS_DIR sin merge"* ]]
+  [[ "$output" == *"No se pudo actualizar $DEV_SETUP_AGENT_SKILLS_DIR sin merge"* ]] || false
   grep -qx 'agent-skills install.sh' "$FAKE_LOG"
 }
 
@@ -176,7 +176,7 @@ setup() {
   rm "$STUBS/testigo"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Sin testigo se salta testigo setup"* ]]
+  [[ "$output" == *"Sin testigo se salta testigo setup"* ]] || false
   [ "$(grep -c 'testigo setup' "$FAKE_LOG")" -eq 0 ]
-  [[ "$output" == *"==> Shell"* ]]
+  [[ "$output" == *"==> Shell"* ]] || false
 }
