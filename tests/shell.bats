@@ -81,6 +81,24 @@ setup() {
   [[ "$output" == *"Bloque de dev-setup al día"* ]] || false
 }
 
+@test "con bash, el bloque va en el archivo que bash ya lee, sin taparlo" {
+  export SHELL=/bin/bash
+  load_libs
+  for file in .profile .bash_login .bash_profile; do
+    # Cada vuelta agrega uno que bash lee antes que los anteriores.
+    printf 'export MI_VAR=%s\n' "$file" >"$HOME/$file"
+    [ "$(shell_rc_path)" = "$HOME/$file" ]
+  done
+  rm "$HOME/.bash_login" "$HOME/.bash_profile"
+  run "$DEV_SETUP" bootstrap --yes
+  [ "$status" -eq 0 ]
+  grep -qx '# >>> dev-setup >>>' "$HOME/.profile"
+  [ ! -e "$HOME/.bash_profile" ]
+  # shellcheck disable=SC2016
+  [ "$(env -i HOME="$HOME" /bin/bash -lc 'printf %s "$MI_VAR"')" = .profile ]
+  sh -n "$HOME/.profile"
+}
+
 @test "los cambios en archivos del usuario van al final, juntos y despues de instalar" {
   mkdir -p "$HOME/Applications/Android Studio.app" "$HOME/Library/Application Support/Google/AndroidStudio2026.1"
   run "$DEV_SETUP" bootstrap --yes

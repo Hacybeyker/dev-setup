@@ -38,7 +38,7 @@ url_host() { printf '%s' "$1" | sed -e 's|^[a-z]*://||' -e 's|/.*||'; }
 # Checksums de los archivos de arranque del shell, para saber si un instalador externo los cambió.
 profile_checksums() {
   local file
-  for file in .zshrc .zprofile .bash_profile .bashrc .profile; do
+  for file in .zshrc .zprofile .bash_profile .bash_login .bashrc .profile; do
     printf '%s %s\n' "$file" "$({ cksum <"$HOME/$file"; } 2>/dev/null || printf 'no-existe')"
   done
 }
