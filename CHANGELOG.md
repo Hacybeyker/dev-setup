@@ -6,6 +6,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-29
+
 ### Fixed
 
 - Si fallaba la actualización de algo que viene de un tap (`kotlin-lsp`), el resumen de `update` decía "Revisado" y terminaba con 0. Ahora queda en "Falló", como lo demás.
@@ -170,7 +172,8 @@ Primera versión publicada.
 - Cambios seguros: nunca desinstala, borra, usa `--force` ni `sudo`. En los archivos de configuración solo agrega lo que falta, con respaldo, diff y confirmación. Todo queda en `~/Library/Logs/dev-setup/`.
 - Tests con bats-core y CI en Linux y en macOS con el Bash 3.2 del sistema.
 
-[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/Hacybeyker/dev-setup/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/Hacybeyker/dev-setup/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.5.0...v1.6.0
