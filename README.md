@@ -34,7 +34,7 @@ dev-setup bootstrap --dry-run  # lo que haría, sin hacerlo
 dev-setup bootstrap            # instala solo lo que falta
 ```
 
-Todas las opciones: `dev-setup --help`. Con `-y` acepta las confirmaciones sin preguntar.
+`doctor` termina con la lista de todos sus avisos. Todas las opciones: `dev-setup --help`. Con `-y` acepta las confirmaciones sin preguntar. `bootstrap` y `update` terminan con código 1 si algo falló, y el resumen dice qué.
 
 ### Día a día
 

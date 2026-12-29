@@ -100,12 +100,20 @@ setup() {
   [ "$(grep -c '⚠' <<<"$result")" -eq "$(grep -c '⚠' <<<"$body")" ]
 }
 
-@test "si doctor se corta, dice en que paso y sale con 1" {
+@test "si doctor se corta sin terminar, lo dice y no sale con 0" {
   cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$REPO_ROOT/modules" "$BATS_TEST_TMPDIR/"
-  printf 'repos_doctor() { return 7; }\n' >>"$BATS_TEST_TMPDIR/modules/repos.sh"
+  printf 'repos_doctor() { return 1; }\n' >>"$BATS_TEST_TMPDIR/modules/repos.sh"
   run "$BATS_TEST_TMPDIR/bin/dev-setup" doctor
   [ "$status" -eq 1 ]
-  [[ "$output" == *"doctor se detuvo en el paso 'repos' sin terminar"* ]] || false
+  [[ "$output" == *"doctor se detuvo sin terminar"* ]] || false
+  [[ "$output" != *"==> Resultado"* ]] || false
+}
+
+@test "doctor no dice que fallo si quien lee su salida la cierra" {
+  # shellcheck disable=SC2016
+  run bash -c '"$1" doctor 2>"$2" | head -n 2 >/dev/null' _ "$DEV_SETUP" "$BATS_TEST_TMPDIR/err"
+  [ "$status" -eq 0 ]
+  [ "$(grep -cE 'se detuvo|Broken pipe' "$BATS_TEST_TMPDIR/err")" -eq 0 ]
 }
 
 @test "doctor sin avisos lo dice" {

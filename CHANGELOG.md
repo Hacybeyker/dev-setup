@@ -8,7 +8,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Added
 
-- `doctor` termina con la lista de todos sus avisos, con la sección de cada uno. Su salida pasa de las 100 líneas y un aviso suelto en medio se perdía. Si se corta sin terminar, dice en qué paso y sale con 1.
+- `doctor` termina con la lista de todos sus avisos, con la sección de cada uno. Su salida pasa de las 100 líneas y un aviso suelto en medio se perdía. Si se corta sin terminar, lo dice y no sale con 0.
 
 ### Changed
 

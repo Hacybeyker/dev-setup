@@ -127,26 +127,30 @@ require_macos() {
     die "dev-setup solo instala en macOS; en $(uname -s) usa doctor o --dry-run"
 }
 
-# doctor sale con 0 aunque falte algo; si se corta sin terminar, lo dice y sale con 1.
-on_doctor_exit() {
-  local status=$?
-  trap - EXIT
-  [ "$status" -ne 130 ] || exit 130
-  error "doctor se detuvo en el paso '$DEV_SETUP_STEP' sin terminar: es un error de dev-setup"
-  exit 1
+cmd_doctor() {
+  local status
+  # En un subshell, para saber si terminó: con set -e, una falla que nadie previó lo corta sin decir nada. No con un
+  # trap EXIT, que avisaría también cuando quien lee la salida la cierra (dev-setup doctor | head).
+  set +e
+  (
+    set -e
+    run_doctor
+  )
+  status=$?
+  set -e
+  # Más de 128 es una señal (Ctrl-C, o la salida que se cerró): no hay nada que explicar.
+  [ "$status" -eq 0 ] || [ "$status" -gt 128 ] ||
+    error "doctor se detuvo sin terminar: falta revisar lo que sigue a la última sección que se ve arriba"
+  exit "$status"
 }
 
-cmd_doctor() {
-  DEV_SETUP_STEP="leer tus elecciones"
-  trap on_doctor_exit EXIT
+run_doctor() {
   config_load
   config_apply_overrides
   config_warn_orphans
   run_modules doctor
-  DEV_SETUP_STEP=shell
   shell_doctor
   print_warnings
-  trap - EXIT
 }
 
 # bootstrap y update nunca se cortan sin decir qué pasó. Un paso que falla lo anota y sigue con los demás; si algo
