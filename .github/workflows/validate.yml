@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A pedido, sobre cualquier rama: gh workflow run validate.yml --ref <rama>
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,7 +44,11 @@ jobs:
       - name: Correr los tests
         run: bats tests
 
+  # En los PR no corre: los runners de macOS de GitHub tienen capacidad limitada y el job se cancelaba a los 15
+  # minutos sin haber empezado ("The job was not acquired by Runner of type hosted"). En un PR, macOS se valida
+  # en una Mac, con el mismo comando de abajo (AGENTS.md · DoD). Aquí corre al integrar en main y a pedido.
   validate-macos:
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
