@@ -21,6 +21,19 @@ setup() {
   [[ "$output" == *"hb-fake: falta su enlace en ~/.agents/skills"* ]] || false
 }
 
+@test "un enlace roto de una skill HB no pasa por bueno" {
+  "$DEV_SETUP" bootstrap >/dev/null
+  # Como cuando se mueve el clon: el enlace sigue ahí y apunta a donde estaba.
+  ln -sfn /no/existe/hb-fake "$HOME/.agents/skills/hb-fake"
+  run "$DEV_SETUP" doctor
+  [[ "$output" == *"hb-fake: su enlace en ~/.agents/skills está roto: quítalo con rm ~/.agents/skills/hb-fake y corre dev-setup update"* ]] || false
+  [[ "$output" != *"✔ hb-fake"* ]] || false
+  rm "$HOME/.claude/skills/hb-fake"
+  run "$DEV_SETUP" doctor
+  [[ "$output" == *"hb-fake: falta su enlace en ~/.claude/skills; su enlace en ~/.agents/skills está roto"* ]] || false
+  [ -L "$HOME/.agents/skills/hb-fake" ]
+}
+
 @test "bootstrap muestra las skills HB en una linea y solo los avisos de install.sh" {
   export FAKE_SKILLS_WARNING="⚠️  algo existe y no es un enlace: no lo toco"
   run "$DEV_SETUP" bootstrap

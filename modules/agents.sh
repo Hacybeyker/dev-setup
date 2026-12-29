@@ -36,26 +36,35 @@ agent_skills_names() {
   done
 }
 
-# agent_skill_missing_in <skill>: las carpetas de skills de los agentes en las que falta su enlace.
-agent_skill_missing_in() {
-  local dir missing=""
+# agent_skill_problem <skill>: qué le pasa a su enlace en las carpetas de skills de los agentes, o nada si está
+# bien en las dos. Un enlace roto (por ejemplo, porque se movió el clon) se dice aparte: install.sh de agent-skills
+# no toca uno que apunta fuera de su clon, así que hay que quitarlo a mano.
+agent_skill_problem() {
+  local dir missing="" broken="" links=""
   for dir in "$(claude_skills_dir)" "$HOME/.agents/skills"; do
-    [ -L "$dir/$1" ] || missing="$missing${missing:+ y }$(display_path "$dir")"
+    if [ ! -L "$dir/$1" ]; then
+      missing="$missing${missing:+ y }$(display_path "$dir")"
+    elif [ ! -e "$dir/$1" ]; then
+      broken="$broken${broken:+ y }$(display_path "$dir")"
+      links="$links $(display_path "$dir/$1")"
+    fi
   done
-  printf '%s' "$missing"
+  [ -z "$missing" ] || printf 'falta su enlace en %s' "$missing"
+  [ -z "$broken" ] || printf '%ssu enlace en %s está roto: quítalo con rm%s y corre dev-setup update' \
+    "${missing:+; }" "$broken" "$links"
 }
 
 AGENT_SKILLS_LINKED=0
 
-# bootstrap y update: una línea con las skills HB enlazadas y un aviso por cada una a la que le falta un enlace.
+# bootstrap y update: una línea con las skills HB enlazadas y un aviso por cada una sin enlace o con uno roto.
 # Deja en AGENT_SKILLS_LINKED cuántas están enlazadas en las dos carpetas.
 agents_skills_where() {
-  local name names="" missing
+  local name names="" problem
   AGENT_SKILLS_LINKED=0
   while IFS= read -r name; do
-    missing="$(agent_skill_missing_in "$name")"
-    if [ -n "$missing" ]; then
-      warn "$name: falta su enlace en $missing"
+    problem="$(agent_skill_problem "$name")"
+    if [ -n "$problem" ]; then
+      warn "$name: $problem"
     else
       AGENT_SKILLS_LINKED=$((AGENT_SKILLS_LINKED + 1))
       names="$names${names:+, }$name"
@@ -68,13 +77,13 @@ agents_skills_where() {
   esac
 }
 
-# doctor: cada skill HB en su línea, con las carpetas en las que le falta el enlace, y qué agentes leen cada una.
+# doctor: cada skill HB en su línea, con las carpetas en las que falta su enlace o está roto, y qué agentes leen cada una.
 agents_skills_detail() {
-  local name missing found=0
+  local name problem found=0
   while IFS= read -r name; do
     found=1
-    missing="$(agent_skill_missing_in "$name")"
-    if [ -n "$missing" ]; then warn "$name: falta su enlace en $missing"; else ok "$name"; fi
+    problem="$(agent_skill_problem "$name")"
+    if [ -n "$problem" ]; then warn "$name: $problem"; else ok "$name"; fi
   done < <(agent_skills_names)
   if [ "$found" -eq 0 ]; then
     warn "$(agent_skills_dir)/skills no tiene skills"
