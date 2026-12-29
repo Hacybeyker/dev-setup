@@ -234,7 +234,9 @@ claude_update() {
     run_cmd "$claude" update </dev/null || failed=1
   fi
   after="$(claude_version "$claude")"
-  if [ -n "$before" ] && [ "$before" != "$after" ]; then
+  # Sin versión, no arranca: no es una actualización, aunque claude update haya terminado bien.
+  [ -n "$after" ] || failed=1
+  if [ -n "$before" ] && [ -n "$after" ] && [ "$before" != "$after" ]; then
     summary_add actualizado "Claude Code $before → $after"
   elif [ "$failed" = 1 ]; then
     warn "No se pudo actualizar Claude Code"

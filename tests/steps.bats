@@ -132,6 +132,20 @@ STUB
   [ ! -e "$BATS_TEST_TMPDIR/nuevo" ]
 }
 
+@test "un claude que deja de arrancar al actualizarse queda como falla" {
+  export DEV_SETUP_SKIP_OS_CHECK=1
+  make_stub claude <<'STUB'
+case "$1" in
+  update) : >"$FAKE_LOG.roto" ;;
+  --version) [ ! -e "$FAKE_LOG.roto" ] || exit 1; echo "2.1.300 (Claude Code)" ;;
+  plugin) echo "[]" ;;
+esac
+STUB
+  run "$DEV_SETUP" update --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Falló:"*"Claude Code: no se pudo actualizar"* ]] || false
+}
+
 @test "un claude que no arranca no corta update" {
   export DEV_SETUP_SKIP_OS_CHECK=1
   make_stub claude <<'STUB'
