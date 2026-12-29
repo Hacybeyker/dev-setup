@@ -72,7 +72,7 @@ ensure_clt() {
   ok "Command Line Tools instaladas"
 }
 
-is_version() { printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; }
+is_version() { [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
 
 # version_lt <a> <b>: a es menor que b (versiones X.Y.Z).
 version_lt() {

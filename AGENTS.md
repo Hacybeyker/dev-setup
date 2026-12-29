@@ -21,6 +21,7 @@ CLI que instala, diagnostica y actualiza el entorno de desarrollo en macOS (Appl
 | Analizar los scripts | `git ls-files -z '*.sh' 'bin/*' \| xargs -0 shellcheck` (`brew install shellcheck`) |
 | Correr los tests | `bats tests` (`brew install bats-core`) |
 | Correr los tests como en una Mac nueva (Bash 3.2) | `PATH="/bin:$PATH" bats tests` |
+| Ver si lo fijado (SDK de Android, nvm, `ffmpeg`, bats y ShellCheck) quedó atrás | `scripts/check_pins.sh` (usa la red; corre cada semana en el workflow `Versiones fijadas`) |
 
 ## DoD
 

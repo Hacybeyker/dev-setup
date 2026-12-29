@@ -2,7 +2,7 @@
 # Grupo node: nvm (instalador oficial, sin tocar el perfil de la terminal) y Node.js LTS.
 # pnpm se instala desde el Brewfile. Si Node.js ya existe o lo gestiona otra herramienta, se respeta.
 
-NVM_VERSION="0.40.8"
+NVM_VERSION="0.42.0"
 NVM_INSTALL_URL="https://raw.githubusercontent.com/nvm-sh/nvm/v$NVM_VERSION/install.sh"
 
 nvm_dir() { printf '%s' "${NVM_DIR:-$HOME/.nvm}"; }

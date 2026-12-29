@@ -12,6 +12,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ### Changed
 
+- Versiones al día: plataforma de Android 37.2, build-tools 37.0.0, la imagen del emulador 37.2 (unos 2,4 GB), nvm 0.42.0 y `ffmpeg` 9.1. `bootstrap` agrega las del SDK que falten y no quita las que ya tienes; `update` pasa a la nueva versión de nvm y de `ffmpeg` si los instaló dev-setup.
 - `bootstrap` y `update` terminan con código 1 si algo falló; antes terminaban con 0 aunque el resumen dijera "Falló". Si un script tuyo los corre, ahora se entera. `--help` lista los códigos de salida.
 - Lo que `update` no pudo actualizar (con Homebrew, el Android CLI, su SDK, una skill, Claude Code, un plugin o agent-skills) aparece en "Falló"; antes aparecía como revisado. Un clon de agent-skills en una rama sin remoto no se actualiza y no cuenta como falla.
 

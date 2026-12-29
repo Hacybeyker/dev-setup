@@ -17,7 +17,7 @@ printf 'profile=%s\n' "$PROFILE" >>"$FAKE_LOG"
 cat >"$NVM_DIR/nvm.sh" <<'NVM'
 nvm() {
   case "$1" in
-    --version) echo "0.40.8" ;;
+    --version) echo "0.42.0" ;;
     *) printf 'nvm %s\n' "$*" >>"$FAKE_LOG" ;;
   esac
 }
@@ -51,7 +51,7 @@ NVM
   stub_nvm_installer
   run node_install
   [ "$status" -eq 0 ]
-  grep -q "^curl .* https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh$" "$FAKE_LOG"
+  grep -q "^curl .* https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh$" "$FAKE_LOG"
   grep -qx 'profile=/dev/null' "$FAKE_LOG"
   grep -qx 'nvm install --lts' "$FAKE_LOG"
 }
@@ -86,7 +86,7 @@ STUB
 }
 
 @test "con nvm y sin Node.js instala la LTS" {
-  make_fake_nvm 0.40.8
+  make_fake_nvm 0.42.0
   run node_install
   [ "$status" -eq 0 ]
   grep -qx 'nvm install --lts' "$FAKE_LOG"
@@ -94,7 +94,7 @@ STUB
 }
 
 @test "con nvm y Node.js no instala nada" {
-  make_fake_nvm 0.40.8
+  make_fake_nvm 0.42.0
   mkdir -p "$HOME/.nvm/versions/node/v22.1.0"
   run node_install
   [ "$status" -eq 0 ]
@@ -105,7 +105,7 @@ STUB
 @test "dry-run no descarga nada" {
   DEV_SETUP_DRY_RUN=1 run node_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"*"nvm-sh/nvm/v0.40.8"* ]] || false
+  [[ "$output" == *"[dry-run]"*"nvm-sh/nvm/v0.42.0"* ]] || false
   [[ "$output" == *"nvm install --lts"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
@@ -115,14 +115,14 @@ STUB
   stub_nvm_installer
   run node_update
   [ "$status" -eq 0 ]
-  grep -q '^curl .*nvm-sh/nvm/v0.40.8/install.sh' "$FAKE_LOG"
+  grep -q '^curl .*nvm-sh/nvm/v0.42.0/install.sh' "$FAKE_LOG"
 }
 
 @test "update no baja la version de nvm" {
-  make_fake_nvm 0.41.0 git
+  make_fake_nvm 0.43.0 git
   run node_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"nvm 0.41.0"* ]] || false
+  [[ "$output" == *"nvm 0.43.0"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
@@ -135,11 +135,11 @@ STUB
 }
 
 @test "version_lt compara por numero" {
-  version_lt 0.39.7 0.40.8
+  version_lt 0.39.7 0.42.0
   version_lt 0.9.0 0.10.0
-  run version_lt 0.40.8 0.40.8
+  run version_lt 0.42.0 0.42.0
   [ "$status" -eq 1 ]
-  run version_lt 0.41.0 0.40.8
+  run version_lt 0.43.0 0.42.0
   [ "$status" -eq 1 ]
 }
 

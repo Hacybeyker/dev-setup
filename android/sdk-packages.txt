@@ -1,11 +1,12 @@
 # Paquetes del SDK de Android que instala dev-setup, uno por línea.
 # Rutas tal como las muestra `android sdk list --all`. Lo que ya esté instalado no se toca.
 # Una segunda columna indica el grupo que lo condiciona (por ejemplo, emulator); sin ella, va siempre con Android.
-# Actualiza la plataforma, las build-tools y la imagen cuando salga una nueva versión estable.
+# Actualiza la plataforma, las build-tools y la imagen cuando salga una nueva versión estable: scripts/check_pins.sh
+# lo comprueba, y corre cada semana en el CI.
 platform-tools
 emulator emulator
 cmdline-tools/latest
-build-tools/36.1.0
-platforms/android-37.0
+build-tools/37.0.0
+platforms/android-37.2
 # Imagen para el emulador: Google Play, arm64 y páginas de 16 KB (obligatorias en Play)
-system-images/android-37.0/google_apis_playstore_ps16k/arm64-v8a emulator
+system-images/android-37.2/google_apis_playstore_ps16k/arm64-v8a emulator
