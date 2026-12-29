@@ -6,6 +6,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Fixed
+
+- `bootstrap` y `update` podían dañar el `studio.vmoptions` de Android Studio: si su última línea no terminaba en salto de línea, `-Xmx` quedaba pegado a ella (`-Dide.x=true-Xmx4096m`), así que se perdían las dos opciones, y el resumen decía que no aceptaste el cambio. Ahora va en su propia línea. Si te pasó, corrige esa línea a mano o restaura el respaldo `studio.vmoptions.bak-<fecha>` que está al lado.
+
 ## [1.6.1] - 2026-12-29
 
 ### Fixed

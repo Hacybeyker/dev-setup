@@ -43,6 +43,14 @@ setup() {
   [ "$(find "$CONFIG" -name 'studio.vmoptions.bak-*' | wc -l | tr -d ' ')" -eq 1 ]
 }
 
+@test "si la ultima linea no termina en salto de linea, -Xmx va en la suya" {
+  mkdir -p "$CONFIG"
+  printf -- '-Dmi.opcion=1\n-Dide.x=true' >"$VMOPTIONS"
+  studio_configure >/dev/null
+  [ "$(cat "$VMOPTIONS")" = "$(printf -- '-Dmi.opcion=1\n-Dide.x=true\n-Xmx4096m')" ]
+  [[ "$DEV_SETUP_SUMMARY" == *"configurado|memoria de Android Studio (-Xmx4096m)"* ]] || false
+}
+
 @test "crea studio.vmoptions si no existe" {
   mkdir -p "$CONFIG"
   run studio_configure

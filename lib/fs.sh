@@ -18,6 +18,13 @@ backup_file() {
   info "Respaldo: $dest"
 }
 
+# cat_whole_lines <archivo>: su contenido, con un salto de línea al final si no lo tenía. Sin él, lo que se
+# agregue después queda pegado a la última línea.
+cat_whole_lines() {
+  cat "$1"
+  [ -z "$(tail -c 1 "$1")" ] || printf '\n'
+}
+
 # ensure_block <archivo> <id> <contenido>: escribe o actualiza el bloque
 #   # >>> <id> >>>
 #   <contenido>
@@ -47,8 +54,7 @@ ensure_block() {
     ' "$file" >"$new"
   else
     if [ -s "$file" ]; then
-      cat "$file" >"$new"
-      [ -z "$(tail -c 1 "$file")" ] || printf '\n' >>"$new"
+      cat_whole_lines "$file" >"$new"
       printf '\n' >>"$new"
     fi
     cat "$block" >>"$new"

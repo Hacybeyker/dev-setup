@@ -66,7 +66,7 @@ studio_ensure_memory() {
     return 0
   fi
   new="$(new_temp_file)"
-  [ ! -f "$file" ] || cat "$file" >"$new"
+  [ ! -f "$file" ] || cat_whole_lines "$file" >"$new"
   printf -- '-Xmx%s\n' "$(studio_desired_xmx)" >>"$new"
   apply_file_change "$file" "$new"
   is_dry_run && return 0
