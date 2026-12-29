@@ -138,9 +138,11 @@ cmd_doctor() {
   )
   status=$?
   set -e
-  # Más de 128 es una señal (Ctrl-C, o la salida que se cerró): no hay nada que explicar.
-  [ "$status" -eq 0 ] || [ "$status" -gt 128 ] ||
+  # Más de 128 es una señal (Ctrl-C, o la salida que se cerró): no hay nada que explicar. Si quien lo llama ignora
+  # SIGPIPE, la salida cerrada llega como un error común: se nota porque ya no se puede escribir en ella.
+  if [ "$status" -ne 0 ] && [ "$status" -le 128 ] && printf '\n' 2>/dev/null; then
     error "doctor se detuvo sin terminar: falta revisar lo que sigue a la última sección que se ve arriba"
+  fi
   exit "$status"
 }
 

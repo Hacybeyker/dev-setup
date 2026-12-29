@@ -113,7 +113,12 @@ setup() {
   # shellcheck disable=SC2016
   run bash -c '"$1" doctor 2>"$2" | head -n 2 >/dev/null' _ "$DEV_SETUP" "$BATS_TEST_TMPDIR/err"
   [ "$status" -eq 0 ]
-  [ "$(grep -cE 'se detuvo|Broken pipe' "$BATS_TEST_TMPDIR/err")" -eq 0 ]
+  [ "$(grep -c 'se detuvo' "$BATS_TEST_TMPDIR/err")" -eq 0 ]
+  # Con SIGPIPE ignorada, como en los runners de GitHub, no llega una senal: falla cada printf.
+  # shellcheck disable=SC2016
+  run bash -c 'trap "" PIPE; "$1" doctor 2>"$2" | head -n 2 >/dev/null' _ "$DEV_SETUP" "$BATS_TEST_TMPDIR/err"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c 'se detuvo' "$BATS_TEST_TMPDIR/err")" -eq 0 ]
 }
 
 @test "doctor sin avisos lo dice" {
