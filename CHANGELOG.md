@@ -6,6 +6,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-29
+
 ### Fixed
 
 - `doctor` avisaba con ⚠ cuando otro `ffmpeg` iba antes en el `PATH` que el de dev-setup y no tenía `drawtext` (por ejemplo, el de Homebrew). Era una falsa alarma, agregada en la 1.6.0: `hb-performance`, lo único que usa ese `ffmpeg`, no toma el del `PATH` a ciegas, sino el primero con `drawtext` y un codificador H.264 entre el del `PATH`, el de `~/.local/bin` y el `ffmpeg-full` de Homebrew. Se quitó la comprobación.
@@ -141,7 +143,8 @@ Primera versión publicada.
 - Cambios seguros: nunca desinstala, borra, usa `--force` ni `sudo`. En los archivos de configuración solo agrega lo que falta, con respaldo, diff y confirmación. Todo queda en `~/Library/Logs/dev-setup/`.
 - Tests con bats-core y CI en Linux y en macOS con el Bash 3.2 del sistema.
 
-[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/Hacybeyker/dev-setup/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/Hacybeyker/dev-setup/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Hacybeyker/dev-setup/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/Hacybeyker/dev-setup/compare/v1.4.0...v1.4.1

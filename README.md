@@ -11,7 +11,7 @@ CLI que instala, diagnostica y actualiza un entorno de desarrollo **Android y Ko
 Una Mac limpia no tiene `git`, así que el arranque es un solo comando que descarga el instalador de una versión probada:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Hacybeyker/dev-setup/v1.6.0/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Hacybeyker/dev-setup/v1.6.1/install.sh | bash
 ```
 
 Instala las Command Line Tools (traen `git`), clona este repo en `~/Claude/dev-setup` en la versión del instalador y corre `dev-setup bootstrap`. Ese clon es la instalación, no una copia para contribuir: el comando `dev-setup` corre desde esa carpeta y ahí quedan tus elecciones, así que no la borres.
