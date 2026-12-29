@@ -40,6 +40,20 @@ setup() {
   [ "$status" -eq 0 ]
 }
 
+@test "con terminal, Enter acepta una confirmacion; sin terminal sigue rechazando" {
+  # Con terminal, confirm pregunta con sí por defecto (Enter = sí), como las preguntas de los grupos.
+  can_prompt() { return 0; }
+  ask_yes_no() { printf '%s|%s' "$1" "$2"; }
+  run confirm "¿Seguro?"
+  [ "$status" -eq 0 ]
+  [ "$output" = "¿Seguro?|s" ]
+  # Sin terminal no se llega a preguntar: se rechaza aunque el valor por defecto sea sí.
+  can_prompt() { return 1; }
+  run confirm "¿Seguro?"
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+}
+
 @test "quote_cmd cita solo lo necesario y se puede pegar en la terminal" {
   [ "$(quote_cmd brew install gh)" = "brew install gh" ]
   [ "$(quote_cmd echo 'a b' '')" = "echo 'a b' ''" ]

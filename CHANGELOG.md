@@ -16,6 +16,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Changed
 
 - Las preguntas de sí o no dicen con palabras qué hace Enter (`[s/n] (Enter = sí)`), en vez de `[S/n]` y `[s/N]`, que se leía como "hay que escribir esa letra".
+- En la confirmación de un cambio en tus archivos, Enter ahora acepta, como en las demás preguntas: con Enter = no, el cambio se rechazaba por costumbre y, por ejemplo, el bloque del shell se quedaba sin aplicar. Si respondes `n`, "Lo que te toca" dice cómo aplicarlo después. Sin terminal sigue sin aplicarse nada, salvo con `--yes`.
 - `bootstrap` y `update` ya no se detienen a mitad de camino: los cambios en tus archivos (`settings.json` de Claude Code, memoria de Android Studio y el bloque del shell) se proponen al final, juntos, cada uno con su diff y su confirmación.
 - Homebrew corre con `HOMEBREW_NO_ASK`: ya no detiene la instalación para confirmar dependencias ni la confianza de un tap ajeno. Antes de instalar `kotlin-lsp`, dev-setup avisa que viene del tap de JetBrains y que Homebrew confía solo en esa fórmula.
 - `bootstrap` y `update` ponen `~/.local/bin` en su `PATH` antes de correr los instaladores oficiales, para que no avisen que falta ni propongan editar el archivo de arranque del shell. Antes del primero, una línea aclara que no hay que seguir los pasos que sugieran (editar el `PATH`, `source`, abrir otra terminal).

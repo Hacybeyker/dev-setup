@@ -53,8 +53,11 @@ ask_text() {
   done
 }
 
-# confirm <pregunta>: --yes la acepta sin preguntar; sin terminal se rechaza.
+# confirm <pregunta>: --yes la acepta sin preguntar; sin terminal se rechaza. Con terminal, Enter acepta, como
+# en las preguntas de los grupos: con Enter = no, quien venía aceptando con Enter rechazaba el cambio por
+# costumbre y se quedaba sin él. El cambio ya se mostró (su diff) y tiene respaldo.
 confirm() {
   [ "${DEV_SETUP_ASSUME_YES:-0}" != 1 ] || return 0
-  ask_yes_no "$1" n
+  can_prompt || return 1
+  ask_yes_no "$1" s
 }

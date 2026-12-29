@@ -25,6 +25,13 @@ setup() {
   [ "$status" -eq 0 ]
   [ "$(cat "$HOME/.zshrc")" = 'alias ll="ls -l"' ]
   [[ "$output" == *"Sin cambios en $HOME/.zshrc"* ]]
+  [[ "$output" == *"==> Lo que te toca"*"Quedó sin aplicar el cambio en ~/.zshrc: vuelve a correr dev-setup bootstrap"* ]]
+}
+
+@test "con el cambio aplicado no queda ningun paso pendiente por el archivo" {
+  run "$DEV_SETUP" bootstrap --yes
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"Quedó sin aplicar"* ]]
 }
 
 @test "doctor avisa si falta el bloque y lo da por bueno despues de bootstrap" {

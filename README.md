@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/Hacybeyker/dev-setup/v1.5.0/install
 
 Instala las Command Line Tools (traen `git`), clona este repo en `~/Claude/dev-setup` en la versión del instalador y corre `dev-setup bootstrap`. Ese clon es la instalación, no una copia para contribuir: el comando `dev-setup` corre desde esa carpeta y ahí quedan tus elecciones, así que no la borres.
 
-Primero te pregunta qué instalar: cada pregunta dice qué hace Enter (`Enter = sí` o `Enter = no`). Después instala Homebrew y lo que elegiste, sin más preguntas, y deja el comando `dev-setup` en `~/.local/bin`. Los cambios en tus archivos (el `settings.json` de Claude Code, la memoria de Android Studio y el archivo de arranque del shell) van al final, juntos, cada uno con su diff y su confirmación: puedes dejarlo instalando y volver para eso. Tarda entre 30 y 60 minutos, casi todo en descargas. Al final muestra:
+Primero te pregunta qué instalar: cada pregunta dice qué hace Enter (`Enter = sí` o `Enter = no`). Después instala Homebrew y lo que elegiste, sin más preguntas, y deja el comando `dev-setup` en `~/.local/bin`. Los cambios en tus archivos (el `settings.json` de Claude Code, la memoria de Android Studio y el archivo de arranque del shell) van al final, juntos, cada uno con su diff y su confirmación (Enter acepta, `n` lo deja como está): puedes dejarlo instalando y volver para eso. Tarda entre 30 y 60 minutos, casi todo en descargas. Al final muestra:
 
 - **Resumen:** qué se instaló, actualizó o configuró, qué ya estaba y se respetó, qué omitiste, qué falló y por qué, y qué archivo del shell cambió un instalador externo.
 - **Para verificar:** los comandos (`android -V`, `adb version`, `claude --version`…) para comprobarlo en una terminal nueva.
@@ -129,7 +129,7 @@ dev-setup **no rompe lo que ya funciona**:
 - Si una skill que trae Android Studio también está copiada en `~/.agents/skills` (suele dejarla `android init`), `doctor` avisa que Android Studio la ve dos veces, si esa copia está desactualizada y cómo quitarla. No la borra: `~/.agents/skills` también lo leen otros agentes.
 - Nunca desinstala, nunca borra archivos, nunca usa `--force` y nunca llama a `sudo`: si algo lo necesita, te dice el comando.
 - Respeta tus valores de `JAVA_HOME`, `ANDROID_HOME` y `git config`. Si tu `JAVA_HOME` no es el JDK que propone dev-setup, `doctor` dice qué versión usa la terminal y qué línea del archivo de arranque lo define; no lo cambia.
-- En los archivos de configuración solo agrega lo que falta: antes hace un respaldo con fecha, te muestra el diff y te pide confirmación. Esas confirmaciones van al final de `bootstrap` y de `update`, juntas.
+- En los archivos de configuración solo agrega lo que falta: antes hace un respaldo con fecha, te muestra el diff y te pide confirmación. Esas confirmaciones van al final de `bootstrap` y de `update`, juntas. Enter acepta el cambio, como en las demás preguntas; si respondes `n`, "Lo que te toca" dice cómo aplicarlo después. Sin terminal no se aplica nada, salvo con `--yes`.
 - Homebrew no pregunta nada a mitad de la instalación (ni por dependencias ni por la confianza de un tap): lo que se instala es lo que elegiste al inicio.
 - Todo lo que hace queda en `~/Library/Logs/dev-setup/`.
 

@@ -83,6 +83,7 @@ apply_file_change() {
   if ! confirm "¿Aplicar este cambio en $file?"; then
     rm -f "$new"
     warn "Sin cambios en $file"
+    next_step "Quedó sin aplicar el cambio en $(display_path "$file"): vuelve a correr dev-setup bootstrap y acéptalo (sin terminal, con --yes)"
     return 0
   fi
   backup_file "$file"
