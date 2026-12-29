@@ -6,7 +6,7 @@ CLI que instala, diagnostica y actualiza el entorno de desarrollo en macOS (Appl
 
 - Perfil: ninguno. No es una app: es un CLI en Bash compatible con el Bash 3.2 de macOS (`#!/usr/bin/env bash`, `set -euo pipefail`).
 - Homebrew (`Brewfile`) para herramientas y apps. Android Studio y los IDEs de JetBrains se instalan desde JetBrains Toolbox.
-- Tests con `bats-core`. CI con GitHub Actions (`.github/workflows/validate.yml`) y Dependabot para las actions. En un PR el CI corre `shellcheck` y los tests en Linux; los tests en macOS corren al integrar en `main` y a pedido (`gh workflow run validate.yml --ref <rama>`), porque los runners de macOS de GitHub tienen poca capacidad y el job se cancelaba sin empezar.
+- Tests con `bats-core`. CI con GitHub Actions (`.github/workflows/validate.yml`) y Dependabot para las actions. En cada PR y en `main` corren `shellcheck` y los tests en Linux (`validate`) y los tests en macOS con su Bash 3.2 (`validate-macos`, en `macos-15-intel`, el que consigue máquina). Si `validate-macos` se cancela sin haber empezado, vuelve a correr solo ese job. El workflow `Versiones fijadas` corre cada semana y no es obligatorio.
 
 ## Comandos
 
@@ -19,8 +19,8 @@ CLI que instala, diagnostica y actualiza el entorno de desarrollo en macOS (Appl
 | Pasar dev-setup a su última versión | `dev-setup self-update` |
 | Elegir qué instalar | `--with <grupo>` / `--without <grupo>` |
 | Analizar los scripts | `git ls-files -z '*.sh' 'bin/*' \| xargs -0 shellcheck` (`brew install shellcheck`) |
-| Correr los tests | `bats tests` (`brew install bats-core`) |
-| Correr los tests como en una Mac nueva (Bash 3.2) | `PATH="/bin:$PATH" bats tests` |
+| Correr los tests | `scripts/run_tests.sh` (en paralelo, un proceso por archivo; necesita `brew install bats-core`). Uno solo: `bats tests/<archivo>.bats` |
+| Correr los tests como en una Mac nueva (Bash 3.2) | `PATH="/bin:$PATH" scripts/run_tests.sh` |
 | Ver si lo fijado (SDK de Android, nvm, `ffmpeg`, bats y ShellCheck) quedó atrás | `scripts/check_pins.sh` (usa la red; corre cada semana en el workflow `Versiones fijadas`) |
 
 ## DoD
@@ -28,8 +28,8 @@ CLI que instala, diagnostica y actualiza el entorno de desarrollo en macOS (Appl
 Antes de dar una tarea por terminada:
 
 1. `git ls-files -z '*.sh' 'bin/*' | xargs -0 shellcheck` sin advertencias.
-2. `bats tests` en verde. Todo comportamiento nuevo llega con su test, que corre en un `HOME` temporal.
-3. En una Mac, `PATH="/bin:$PATH" bats tests` en verde antes de abrir el PR: son los tests con el Bash 3.2 del sistema. El CI no los corre en los PR, así que este paso es la validación de macOS; el resultado va en la descripción del PR.
+2. `scripts/run_tests.sh` en verde. Todo comportamiento nuevo llega con su test, que corre en un `HOME` temporal.
+3. En una Mac, `PATH="/bin:$PATH" scripts/run_tests.sh` en verde antes de abrir el PR: son los tests con el Bash 3.2 del sistema, los mismos que corre `validate-macos`.
 4. Correr dos veces seguidas el comando modificado: la segunda vez no debe cambiar nada.
 
 ## Arquitectura

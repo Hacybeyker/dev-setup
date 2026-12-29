@@ -42,14 +42,14 @@ jobs:
         run: git ls-files -z '*.sh' 'bin/*' | xargs -0 --no-run-if-empty shellcheck
 
       - name: Correr los tests
-        run: bats tests
+        run: scripts/run_tests.sh
 
-  # En los PR no corre: los runners de macOS de GitHub tienen capacidad limitada y el job se cancelaba a los 15
-  # minutos sin haber empezado ("The job was not acquired by Runner of type hosted"). En un PR, macOS se valida
-  # en una Mac, con el mismo comando de abajo (AGENTS.md · DoD). Aquí corre al integrar en main y a pedido.
+  # macos-15-intel y no uno más nuevo: es el que consigue máquina. Con macos-26 el job se cancelaba a los 15
+  # minutos sin haber empezado ("The job was not acquired by Runner of type hosted"). Lo que prueba es el Bash 3.2
+  # y los comandos de macOS, que son los mismos. Si aun así no consigue máquina, vuelve a correr solo este job.
   validate-macos:
-    if: github.event_name != 'pull_request'
-    runs-on: macos-26
+    runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -64,5 +64,5 @@ jobs:
       - name: Correr los tests con el Bash 3.2 de macOS
         run: |
           export PATH="/bin:$PATH"
-          bash --version | head -n 1
-          bats tests
+          bash --version
+          scripts/run_tests.sh
