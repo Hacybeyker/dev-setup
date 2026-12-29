@@ -75,7 +75,7 @@ studio_ensure_memory() {
     info "Reinicia Android Studio para aplicar la memoria"
     summary_add configurado "memoria de Android Studio (-Xmx$current)"
   else
-    summary_add omitido "memoria de Android Studio (no aceptaste el cambio)"
+    summary_declined "memoria de Android Studio"
   fi
 }
 

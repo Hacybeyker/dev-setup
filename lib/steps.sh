@@ -31,10 +31,20 @@ STEPS
 DEV_SETUP_SUMMARY=""
 
 # summary_add <categoría> <texto>. Categorías: instalado, actualizado, revisado, configurado, ya,
-# omitido, fallo y externo.
+# omitido, pendiente, fallo y externo.
 summary_add() {
   DEV_SETUP_SUMMARY="$DEV_SETUP_SUMMARY$1|$2
 "
+}
+
+# summary_declined <qué>: un cambio en un archivo del usuario que no se aplicó, y si fue porque dijo que no o porque no
+# había dónde preguntarle.
+summary_declined() {
+  if can_prompt; then
+    summary_add omitido "$1 (no aceptaste el cambio)"
+  else
+    summary_add pendiente "$1 (no hay una terminal donde preguntarte)"
+  fi
 }
 
 # has_failures: algo quedó como "fallo" en el resumen. bootstrap y update terminan entonces con 1.
@@ -48,6 +58,7 @@ summary_label() {
     configurado) printf 'Configurado' ;;
     ya) printf 'Ya estaba (se respetó)' ;;
     omitido) printf 'Omitido por tu elección' ;;
+    pendiente) printf 'Sin aplicar' ;;
     fallo) printf 'Falló' ;;
     externo) printf 'Cambiado por un instalador externo' ;;
   esac
@@ -68,13 +79,13 @@ print_summary() {
     info "Sin cambios"
     return 0
   fi
-  for category in instalado actualizado revisado configurado ya omitido fallo externo; do
+  for category in instalado actualizado revisado configurado ya omitido pendiente fallo externo; do
     items="$(summary_items "$category")"
     [ -n "$items" ] || continue
     label="$(summary_label "$category"):"
     case "$category" in
       fallo) error "$label" ;;
-      externo) warn "$label" ;;
+      externo | pendiente) warn "$label" ;;
       ya | omitido) info "$label" ;;
       *) ok "$label" ;;
     esac

@@ -162,6 +162,17 @@ setup() {
   grep -q '^curl .* https://raw.githubusercontent.com/Hacybeyker/testigo/HEAD/install.sh$' "$FAKE_LOG"
 }
 
+@test "update dice de que version a cual paso testigo, sin repetir su nombre" {
+  mkdir -p "$HOME/.testigo/cli/1.0/bin" "$HOME/.local/bin"
+  printf '#!/bin/sh\necho "testigo version 1.0.0"\n' >"$HOME/.testigo/cli/1.0/bin/testigo"
+  chmod +x "$HOME/.testigo/cli/1.0/bin/testigo"
+  ln -s "$HOME/.testigo/cli/1.0/bin/testigo" "$HOME/.local/bin/testigo"
+  # shellcheck disable=SC2016 # $HOME es del instalador falso
+  printf '%s\n' 'printf "#!/bin/sh\necho testigo version 1.1.0\n" >"$HOME/.testigo/cli/1.0/bin/testigo"' >"$BATS_TEST_TMPDIR/instalador"
+  FAKE_INSTALLER_SCRIPT="$BATS_TEST_TMPDIR/instalador" run "$DEV_SETUP" update
+  [[ "$output" == *"Actualizado:"*"      testigo 1.0.0 → 1.1.0"* ]] || false
+}
+
 # clone_agent_skills: el clon de agent-skills pasa a ser uno real, en una rama con remoto.
 clone_agent_skills() {
   rm -rf "$DEV_SETUP_AGENT_SKILLS_DIR"

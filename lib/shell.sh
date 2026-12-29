@@ -96,7 +96,7 @@ shell_apply() {
   elif [ "$(shell_block_state)" = ok ]; then
     summary_add ya "bloque de dev-setup en $display"
   else
-    summary_add omitido "bloque de dev-setup en $display (no aceptaste el cambio)"
+    summary_declined "bloque de dev-setup en $display"
   fi
 }
 

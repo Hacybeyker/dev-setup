@@ -205,6 +205,9 @@ agents_install() {
   ! testigo_cmd >/dev/null || agents_testigo_skill
 }
 
+# Versión del testigo de su instalador, sin el "testigo version" que la precede.
+testigo_version() { { "$HOME/.local/bin/testigo" --version 2>/dev/null || true; } | awk 'NR == 1 { print $NF }'; }
+
 agents_update() {
   local dir before after
   section "Skills HB (agent-skills)"
@@ -230,9 +233,9 @@ agents_update() {
   fi
   section "testigo"
   if testigo_from_installer; then
-    before="$("$HOME/.local/bin/testigo" --version 2>/dev/null || true)"
+    before="$(testigo_version)"
     if run_remote_installer "$TESTIGO_INSTALL_URL"; then
-      after="$("$HOME/.local/bin/testigo" --version 2>/dev/null || true)"
+      after="$(testigo_version)"
       if [ -n "$before" ] && [ "$before" != "$after" ]; then
         summary_add actualizado "testigo $before → $after"
       else
