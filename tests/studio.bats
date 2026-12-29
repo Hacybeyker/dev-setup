@@ -14,14 +14,14 @@ setup() {
   rmdir "$HOME/Applications/Android Studio.app"
   run studio_configure
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no está instalado"* ]]
+  [[ "$output" == *"no está instalado"* ]] || false
   [ ! -e "$HOME/Library" ]
 }
 
 @test "sin configuracion pide abrir Android Studio una vez" {
   run studio_configure
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ábrelo una vez"* ]]
+  [[ "$output" == *"ábrelo una vez"* ]] || false
   [ ! -e "$HOME/Library" ]
 }
 
@@ -43,6 +43,14 @@ setup() {
   [ "$(find "$CONFIG" -name 'studio.vmoptions.bak-*' | wc -l | tr -d ' ')" -eq 1 ]
 }
 
+@test "si la ultima linea no termina en salto de linea, -Xmx va en la suya" {
+  mkdir -p "$CONFIG"
+  printf -- '-Dmi.opcion=1\n-Dide.x=true' >"$VMOPTIONS"
+  studio_configure >/dev/null
+  [ "$(cat "$VMOPTIONS")" = "$(printf -- '-Dmi.opcion=1\n-Dide.x=true\n-Xmx4096m')" ]
+  [[ "$DEV_SETUP_SUMMARY" == *"configurado|memoria de Android Studio (-Xmx4096m)"* ]] || false
+}
+
 @test "crea studio.vmoptions si no existe" {
   mkdir -p "$CONFIG"
   run studio_configure
@@ -56,7 +64,7 @@ setup() {
   cp "$VMOPTIONS" "$BATS_TEST_TMPDIR/before"
   run studio_configure
   [ "$status" -eq 0 ]
-  [[ "$output" == *"-Xmx2048m (se respeta)"* ]]
+  [[ "$output" == *"-Xmx2048m (se respeta)"* ]] || false
   cmp "$VMOPTIONS" "$BATS_TEST_TMPDIR/before"
 }
 
@@ -82,6 +90,6 @@ setup() {
   [ ! -e "$VMOPTIONS" ]
   run studio_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"propone -Xmx4096m"* ]]
+  [[ "$output" == *"propone -Xmx4096m"* ]] || false
   [ ! -e "$VMOPTIONS" ]
 }

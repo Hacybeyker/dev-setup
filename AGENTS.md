@@ -4,9 +4,12 @@ CLI que instala, diagnostica y actualiza el entorno de desarrollo en macOS (Appl
 
 ## Stack
 
-- Perfil: ninguno. No es una app: es un CLI en Bash compatible con el Bash 3.2 de macOS (`#!/usr/bin/env bash`, `set -euo pipefail`).
+- Perfil: hb-stack-cli-bash
+- Variante: cli
+- Lenguaje: Bash compatible con el Bash 3.2 de macOS (`#!/usr/bin/env bash`, `set -euo pipefail`).
+- Sistemas y distribución: macOS en Apple silicon; en Linux solo corren los tests y `--dry-run`. Clon fijado a un tag en `~/Claude/dev-setup`, con el comando enlazado en `~/.local/bin`.
 - Homebrew (`Brewfile`) para herramientas y apps. Android Studio y los IDEs de JetBrains se instalan desde JetBrains Toolbox.
-- Tests con `bats-core`. CI con GitHub Actions (`.github/workflows/validate.yml`) y Dependabot para las actions. En un PR el CI corre `shellcheck` y los tests en Linux; los tests en macOS corren al integrar en `main` y a pedido (`gh workflow run validate.yml --ref <rama>`), porque los runners de macOS de GitHub tienen poca capacidad y el job se cancelaba sin empezar.
+- Tests con `bats-core`. CI con GitHub Actions (`.github/workflows/validate.yml`) y Dependabot para las actions. En cada PR y en `main` corren `shellcheck` y los tests en Linux (`validate`) y los tests en macOS con su Bash 3.2 (`validate-macos`, en `macos-15-intel`, el que consigue máquina). Si `validate-macos` se cancela sin haber empezado, vuelve a correr solo ese job. El workflow `Versiones fijadas` corre cada semana y no es obligatorio.
 
 ## Comandos
 
@@ -19,25 +22,28 @@ CLI que instala, diagnostica y actualiza el entorno de desarrollo en macOS (Appl
 | Pasar dev-setup a su última versión | `dev-setup self-update` |
 | Elegir qué instalar | `--with <grupo>` / `--without <grupo>` |
 | Analizar los scripts | `git ls-files -z '*.sh' 'bin/*' \| xargs -0 shellcheck` (`brew install shellcheck`) |
-| Correr los tests | `bats tests` (`brew install bats-core`) |
-| Correr los tests como en una Mac nueva (Bash 3.2) | `PATH="/bin:$PATH" bats tests` |
+| Correr los tests | `scripts/run_tests.sh` (en paralelo, un proceso por archivo; necesita `brew install bats-core`). Uno solo: `bats tests/<archivo>.bats` |
+| Correr los tests como en una Mac nueva (Bash 3.2) | `PATH="/bin:$PATH" scripts/run_tests.sh` |
+| Ver si lo fijado (SDK de Android, nvm, `ffmpeg`, bats y ShellCheck) quedó atrás | `scripts/check_pins.sh` (usa la red; corre cada semana en el workflow `Versiones fijadas`) |
 
 ## DoD
 
 Antes de dar una tarea por terminada:
 
 1. `git ls-files -z '*.sh' 'bin/*' | xargs -0 shellcheck` sin advertencias.
-2. `bats tests` en verde. Todo comportamiento nuevo llega con su test, que corre en un `HOME` temporal.
-3. En una Mac, `PATH="/bin:$PATH" bats tests` en verde antes de abrir el PR: son los tests con el Bash 3.2 del sistema. El CI no los corre en los PR, así que este paso es la validación de macOS; el resultado va en la descripción del PR.
+2. `scripts/run_tests.sh` en verde. Todo comportamiento nuevo llega con su test, que corre en un `HOME` temporal.
+3. En una Mac, `PATH="/bin:$PATH" scripts/run_tests.sh` en verde antes de abrir el PR: son los tests con el Bash 3.2 del sistema, los mismos que corre `validate-macos`.
 4. Correr dos veces seguidas el comando modificado: la segunda vez no debe cambiar nada.
 
 ## Arquitectura
 
+Sigue el perfil, con dos excepciones: no hay `--uninstall`, porque dev-setup nunca desinstala ni borra (`## Reglas del proyecto`), y un módulo puede usar las funciones de detección de otro (`claude_cmd`, `android_cmd`, `claude_skills_dir`), pero no las que cambian la máquina.
+
 - `install.sh`: entrada remota para una Mac sin `git`, fijada a un tag (`curl -fsSL https://raw.githubusercontent.com/Hacybeyker/dev-setup/vX.Y.Z/install.sh | bash`). Instala las Command Line Tools, clona el repo en `~/Claude/dev-setup` en el tag de `DEV_SETUP_REF` y corre `dev-setup bootstrap` leyendo de `/dev/tty`; Homebrew y el enlace en `~/.local/bin` los pone el módulo base. Es autónomo: no usa `lib/`. Opciones: `DEV_SETUP_DIR`, `DEV_SETUP_REF` y `DEV_SETUP_REPO_URL`. Un clon que ya existe se usa tal como está (`use_clone`); solo si está fijo en una versión anterior a la del instalador y sin cambios locales ofrece pasarlo a ella, con `--yes` o preguntando en `/dev/tty`. Nunca toca un clon en una rama, con cambios o en una versión más nueva.
-- `bin/dev-setup`: el CLI. Subcomandos `doctor`, `bootstrap`, `update` y `self-update`, con las banderas `--dry-run`, `--yes`, `--with` y `--without`. Códigos de salida: 0 bien, 1 error, 2 uso incorrecto. `bootstrap` y `update` ponen `~/.local/bin` en el `PATH` del proceso (`use_local_bin`), para que los instaladores oficiales no avisen ni editen el archivo de arranque del shell por no encontrarlo; `doctor` no, porque muestra la terminal tal como está.
-- `lib/`: utilidades compartidas. `log.sh` (mensajes y log), `run.sh` (`run_cmd`, `run_remote_installer` e `installer_failed`), `prompt.sh` (preguntas, leídas de `/dev/tty`), `fs.sh` (`backup_file` y `ensure_block`), `config.sh` (`local.env` y grupos), `shell.sh` (el bloque del shell: `~/.zshrc` con zsh y `~/.bash_profile` con bash) y `steps.sh` (el cierre de `bootstrap` y `update`: `summary_add` para el resumen, los comandos para verificar y `next_step` para lo que le toca al usuario). **Todo cambio en la máquina pasa por `run_cmd`**, que respeta `--dry-run` y lo registra en el log.
+- `bin/dev-setup`: el CLI. Subcomandos `doctor`, `bootstrap`, `update` y `self-update`, con las banderas `--dry-run`, `--yes`, `--with` y `--without`. Códigos de salida: 0 bien; 1 si algo falló (`has_failures`: hay un `fallo` en el resumen); 2 uso incorrecto; 130 con Ctrl-C. `doctor` y `--dry-run` salen con 0 aunque falte algo. `doctor` termina con la lista de sus avisos (`print_warnings`: `warn` guarda cada uno con su sección) y, si se corta sin terminar, lo dice y no sale con 0. `bootstrap` y `update` ponen `~/.local/bin` en el `PATH` del proceso (`use_local_bin`), para que los instaladores oficiales no avisen ni editen el archivo de arranque del shell por no encontrarlo; `doctor` no, porque muestra la terminal tal como está.
+- `lib/`: utilidades compartidas. `log.sh` (mensajes y log), `run.sh` (`run_cmd`, `download`, `run_remote_installer` e `installer_failed`), `prompt.sh` (preguntas, leídas de `/dev/tty`), `fs.sh` (`backup_file` y `ensure_block`), `config.sh` (`local.env` y grupos), `shell.sh` (el bloque del shell: `~/.zshrc` con zsh y, con bash, el primero que exista de `~/.bash_profile`, `~/.bash_login` y `~/.profile`, que es el único que bash lee) y `steps.sh` (el cierre de `bootstrap` y `update`: `summary_add` para el resumen, los comandos para verificar y `next_step` para lo que le toca al usuario). **Todo cambio en la máquina pasa por `run_cmd`**, que respeta `--dry-run` y lo registra en el log. **Toda descarga pasa por `download`**: solo HTTPS, con límites de tiempo y tres intentos si se corta la conexión, sin `curl --retry` (el curl 8.14.1 de macOS termina con 0 aunque falle). Los clones de git tienen su límite en `GIT_HTTP_LOW_SPEED_LIMIT` y `GIT_HTTP_LOW_SPEED_TIME`.
 - `modules/<área>.sh`: un módulo por área (system, base, android, studio, perfetto, ffmpeg, agents, claude, node, ios, accounts, repos), registrado en `DEV_SETUP_MODULES` de `bin/dev-setup`. Cada uno define las funciones que necesite: `<módulo>_doctor`, `<módulo>_install`, `<módulo>_update`, `<módulo>_ask` (preguntas de `bootstrap`, guardadas en `local.env` con `DEV_SETUP_ASKED_KEYS`), `<módulo>_configure` (cambios en archivos del usuario, que piden confirmación: corren después de todos los `_install` o `_update` y justo antes del bloque del shell, para que las confirmaciones lleguen juntas al final y no detengan la instalación a medias), `<módulo>_shell` (líneas para el bloque del shell, que deben funcionar en zsh y bash y respetar lo que el usuario ya tenga definido), `<módulo>_verify` (comandos para que el usuario compruebe lo instalado) y `<módulo>_next_steps` (pasos manuales pendientes, con `next_step`). `module_groups` de `bin/dev-setup` ata un módulo a sus grupos: si falta alguno, ninguna de sus funciones corre (ffmpeg, que solo usa `hb-performance`, necesita `android` y `skills`).
-- Resumen: cada paso anota con `summary_add <categoría> <texto>` lo que hizo (`instalado`, `actualizado`, `revisado`, `configurado`, `ya`, `omitido`, `fallo` o `externo`). Un instalador oficial que falla no detiene nada, salvo Homebrew: se anota con `installer_failed`, con el motivo (sin conexión o el código HTTP con el que el servidor la rechazó), y queda en "Lo que te toca". Si un instalador externo cambia un archivo de arranque del shell, queda como `externo`.
+- Resumen: cada paso anota con `summary_add <categoría> <texto>` lo que hizo (`instalado`, `actualizado`, `revisado`, `configurado`, `ya`, `omitido`, `fallo` o `externo`). Un instalador oficial que falla no detiene nada, salvo Homebrew: se anota con `installer_failed`, con el motivo (sin conexión o el código HTTP con el que el servidor la rechazó), y queda en "Lo que te toca". Si un instalador externo cambia un archivo de arranque del shell, queda como `externo`. Ningún paso corta los demás: el que puede fallar lo anota con `summary_add fallo` y sigue. `on_early_exit` (un `trap EXIT` de `bootstrap` y `update`) es la red para lo que nadie previó: dice en qué paso se detuvo y muestra igual el resumen.
 - Los datos van separados del código: `Brewfile` y listas de texto (paquetes del SDK, skills oficiales de Android, plugins de Claude Code, builds de `ffmpeg`). Agregar una herramienta es editar una lista, no un script.
 - Android: `android/sdk-packages.txt` (una segunda columna opcional ata el paquete a un grupo, como `emulator`) y `android/skills.txt`. Las skills oficiales se instalan para los agentes de `DEV_SETUP_ANDROID_SKILL_AGENTS` en `local.env`, que `bootstrap` pregunta proponiendo los agentes que encuentra en la máquina (sin elegir: `claude-code` si está el grupo `claude`), y se revisan por agente con `android skills list --agent=<agente>`. `android-studio` no instala nada: Android Studio ya las trae en `~/.android-studio/skills`; solo significa "ninguno más" y, junto a otros agentes, se omite con un aviso. `common` (`~/.agents/skills`, que Android Studio también lee) se acepta solo para agentes sin nombre propio. Un agente que el CLI no reconoce (`skills list` sale con 1) se salta con un aviso y queda como paso pendiente: nunca detiene `bootstrap` ni `update`. Nunca se usa `android init`, que instala su skill en todos los agentes que detecta.
 - ffmpeg: `ffmpeg/builds.txt` fija, por arquitectura (`uname -m`), la versión, la URL del zip y su SHA256 del build estático de [Martin Riedl](https://ffmpeg.martin-riedl.de) (firmado y con libfreetype, que necesita `drawtext`). La marca `~/.local/share/dev-setup/ffmpeg.version` (versión y SHA256 del binario) distingue el que instaló dev-setup de cualquier otro.
@@ -47,7 +53,18 @@ Antes de dar una tarea por terminada:
 - Lo propio de cada máquina no se versiona: `local.env` (lo elegido y ajustes) y `repos.txt` (repos a clonar, que pueden ser privados). Los `.example` documentan su formato.
 - Lo que mantiene otro repo se instala con su propio instalador, nunca se copia aquí: las skills HB con `install.sh` de [agent-skills](https://github.com/Hacybeyker/agent-skills) y `testigo` con `testigo setup`.
 - Logs en `~/Library/Logs/dev-setup/`, uno por ejecución de `bootstrap` o `update` (nunca en `doctor` ni en `--dry-run`).
-- `tests/*.bats` aíslan la máquina con un `HOME` temporal y las variables `DEV_SETUP_LOCAL_ENV`, `DEV_SETUP_NONINTERACTIVE`, `DEV_SETUP_SKIP_OS_CHECK`, `DEV_SETUP_BREWFILE`, `DEV_SETUP_HOMEBREW_PREFIX`, `DEV_SETUP_JAVA_HOME_CMD`, `DEV_SETUP_ANDROID_DATA`, `DEV_SETUP_FFMPEG_DATA`, `DEV_SETUP_CLAUDE_DATA`, `DEV_SETUP_AGENT_SKILLS_DIR`, `DEV_SETUP_AGENT_SKILLS_REPO`, `DEV_SETUP_REPOS`, `DEV_SETUP_RAM_GIB`, `DEV_SETUP_XCODE_APP`, `DEV_SETUP_UPDATE_CHECK` y `DEV_SETUP_UPDATE_CHECK_TIMEOUT`, que existen solo para los tests. Corren con un `PATH` mínimo y comandos falsos (`tests/test_helper.bash`): nunca llaman a `brew`, `android`, `claude`, `gh`, `testigo`, `ffmpeg` ni `curl` reales. El `java_home` falso se porta como el real (sin `-F` responde aunque ningún JDK cumpla), y `hide_host_command` quita del `PATH` un comando real de la máquina (un `ffmpeg` en `/usr/bin`, por ejemplo) para probar el caso "no está instalado". El CI los corre en Linux y en macOS con el Bash 3.2 del sistema. Los nombres de test van en ASCII, sin tildes: con el Bash 3.2 de macOS, bats no lee algunos caracteres (`tests/meta.bats` lo verifica).
+- `tests/*.bats` aíslan la máquina con un `HOME` temporal y las variables `DEV_SETUP_LOCAL_ENV`, `DEV_SETUP_NONINTERACTIVE`, `DEV_SETUP_SKIP_OS_CHECK`, `DEV_SETUP_BREWFILE`, `DEV_SETUP_HOMEBREW_PREFIX`, `DEV_SETUP_JAVA_HOME_CMD`, `DEV_SETUP_ANDROID_DATA`, `DEV_SETUP_FFMPEG_DATA`, `DEV_SETUP_CLAUDE_DATA`, `DEV_SETUP_AGENT_SKILLS_DIR`, `DEV_SETUP_AGENT_SKILLS_REPO`, `DEV_SETUP_REPOS`, `DEV_SETUP_RAM_GIB`, `DEV_SETUP_XCODE_APP`, `DEV_SETUP_UPDATE_CHECK`, `DEV_SETUP_UPDATE_CHECK_TIMEOUT` y `DEV_SETUP_RETRY_WAIT`, que existen solo para los tests. Corren con un `PATH` mínimo y comandos falsos (`tests/test_helper.bash`): nunca llaman a `brew`, `android`, `claude`, `gh`, `testigo`, `ffmpeg` ni `curl` reales. El `java_home` falso se porta como el real (sin `-F` responde aunque ningún JDK cumpla), y `hide_host_command` quita del `PATH` un comando real de la máquina (un `ffmpeg` en `/usr/bin`, por ejemplo) para probar el caso "no está instalado". El CI los corre en Linux y en macOS con el Bash 3.2 del sistema. Los nombres de test van en ASCII, sin tildes: con el Bash 3.2 de macOS, bats no lee algunos caracteres. Una comprobación con `[[ … ]]` o con `!` termina en `|| false`: con Bash 3.2, un `[[ ]]` que falla a mitad de un test no lo hace fallar, y un comando negado con `!` no lo hace en ninguna versión. `tests/meta.bats` verifica las dos cosas.
+
+## Estructura
+
+Una sola unidad: todo el repo. No tiene repos vecinos ni cliente HTTP (las descargas van con `curl`, por `download`).
+
+### Documentos
+
+| Documento | Léelo cuando… |
+| --- | --- |
+| `README.md` | Cambia algo que el usuario ve: opciones, grupos, qué se instala o qué no hace |
+| `CHANGELOG.md` | Vas a agregar la entrada de un cambio o a cortar una versión |
 
 ## Siempre y grupos
 
@@ -56,6 +73,10 @@ Antes de dar una tarea por terminada:
 - **Grupos desactivados por defecto:** `node` (nvm, Node.js LTS y pnpm), `ios` (revisa Xcode, sin instalar nada), `ai-local` (LM Studio), `terminal` (Warp) y `dev-tools` (`shellcheck` y `bats-core`).
 - La primera vez se pregunta por cada grupo, con su valor por defecto (`group_default`), y la respuesta se guarda en `local.env`. Sin terminal, o con un `local.env` de una versión anterior, cada grupo sin valor usa el suyo por defecto; uno que depende de otro (`group_parent`) queda desactivado si ese otro lo está. En el `Brewfile`, cada grupo se condiciona con `ENV.fetch("DEV_SETUP_<GRUPO>", "<por defecto>")`; un test exige que ese valor coincida con `group_default`.
 - `local.env` nunca se ejecuta: se leen solo las líneas `CLAVE=valor` conocidas y válidas.
+
+## Modernización
+
+- Ninguna decidida. Los agentes no migran ni proponen migrar fuera de lo decidido aquí.
 
 ## Reglas del proyecto
 

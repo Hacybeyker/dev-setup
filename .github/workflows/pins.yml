@@ -1,0 +1,29 @@
+# Avisa cuando algo que dev-setup fija quedó atrás o dejó de responder: el job falla y GitHub escribe a quien
+# programó el workflow. No es un check obligatorio. GitHub desactiva los workflows programados de un repo sin
+# actividad en 60 días: se reactivan desde la pestaña Actions.
+name: Versiones fijadas
+
+on:
+  schedule:
+    - cron: "17 12 * * 1"
+  pull_request:
+    paths:
+      - .github/workflows/pins.yml
+      - scripts/check_pins.sh
+      - android/sdk-packages.txt
+      - ffmpeg/builds.txt
+      - modules/node.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Comparar con lo último publicado
+        run: scripts/check_pins.sh

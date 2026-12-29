@@ -1,13 +1,26 @@
 # shellcheck shell=bash
-# Bloque administrado en el archivo de arranque del shell: ~/.zshrc (o $ZDOTDIR/.zshrc) con zsh y
-# ~/.bash_profile con bash, que es el que leen las terminales de macOS. Las líneas del bloque funcionan en
-# los dos.
+# Bloque administrado en el archivo de arranque del shell: ~/.zshrc (o $ZDOTDIR/.zshrc) con zsh y, con bash,
+# el que lee al abrir una terminal de macOS (ver bash_rc_path). Las líneas del bloque funcionan en los dos y en
+# sh, que también lee ~/.profile.
 
 SHELL_BLOCK_ID="dev-setup"
 
+# Bash lee solo el primero que exista de ~/.bash_profile, ~/.bash_login y ~/.profile: crear ~/.bash_profile
+# cuando ya hay uno de los otros haría que dejara de leerlo. Sin ninguno, ~/.bash_profile.
+bash_rc_path() {
+  local file
+  for file in .bash_profile .bash_login .profile; do
+    if [ -e "$HOME/$file" ]; then
+      printf '%s/%s' "$HOME" "$file"
+      return 0
+    fi
+  done
+  printf '%s/.bash_profile' "$HOME"
+}
+
 shell_rc_path() {
   case "${SHELL:-}" in
-    */bash) printf '%s/.bash_profile' "$HOME" ;;
+    */bash) bash_rc_path ;;
     *) printf '%s/.zshrc' "${ZDOTDIR:-$HOME}" ;;
   esac
 }
@@ -74,7 +87,8 @@ shell_apply() {
   section "Shell ($file)"
   warn_if_unsupported_shell
   before="$({ cksum <"$file"; } 2>/dev/null || true)"
-  ensure_block "$file" "$SHELL_BLOCK_ID" "$(shell_block_content)"
+  # Si no se pudo, ya quedó anotado: no se repite como rechazado.
+  ensure_block "$file" "$SHELL_BLOCK_ID" "$(shell_block_content)" || return 0
   after="$({ cksum <"$file"; } 2>/dev/null || true)"
   if [ "$before" != "$after" ]; then
     SHELL_CHANGED=1

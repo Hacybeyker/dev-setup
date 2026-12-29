@@ -34,14 +34,14 @@ clone_at() {
   [ "$status" -eq 0 ]
   [ "$output" = v1.10.0 ]
   system_next_steps
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"(v1.10.0). Para pasar a ella: dev-setup self-update"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"(v1.10.0). Para pasar a ella: dev-setup self-update"* ]] || false
 }
 
 @test "doctor muestra el aviso de version nueva" {
   clone_at v1.0.0
   run system_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Hay una versión nueva de dev-setup (v1.10.0)"* ]]
+  [[ "$output" == *"Hay una versión nueva de dev-setup (v1.10.0)"* ]] || false
 }
 
 @test "en la ultima version no avisa" {
@@ -97,9 +97,9 @@ STUB
   DEV_SETUP_ASSUME_YES=1
   run system_self_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Versión instalada: v1.1.0"* ]]
-  [[ "$output" == *"dev-setup pasó de v1.1.0 a v1.10.0"* ]]
-  [[ "$output" == *"Ahora corre dev-setup update"* ]]
+  [[ "$output" == *"Versión instalada: v1.1.0"* ]] || false
+  [[ "$output" == *"dev-setup pasó de v1.1.0 a v1.10.0"* ]] || false
+  [[ "$output" == *"Ahora corre dev-setup update"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" describe --tags --exact-match HEAD)" = v1.10.0 ]
   [ "$(cat "$DEV_SETUP_ROOT/VERSION")" = v1.10.0 ]
 }
@@ -120,7 +120,7 @@ STUB
   DEV_SETUP_ASSUME_YES=1
   run system_self_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Ya tienes la última versión (v1.10.0)"* ]]
+  [[ "$output" == *"Ya tienes la última versión (v1.10.0)"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" describe --tags --exact-match HEAD)" = v1.10.0 ]
 }
 
@@ -128,8 +128,8 @@ STUB
   clone_at v1.1.0
   run system_self_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Hay una versión nueva: v1.1.0 → v1.10.0"* ]]
-  [[ "$output" == *"Sin cambios: dev-setup sigue en v1.1.0"* ]]
+  [[ "$output" == *"Hay una versión nueva: v1.1.0 → v1.10.0"* ]] || false
+  [[ "$output" == *"Sin cambios: dev-setup sigue en v1.1.0"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" describe --tags --exact-match HEAD)" = v1.1.0 ]
 }
 
@@ -137,7 +137,7 @@ STUB
   clone_at v1.1.0
   DEV_SETUP_DRY_RUN=1 run system_self_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] git -C $DEV_SETUP_ROOT checkout --quiet v1.10.0"* ]]
+  [[ "$output" == *"[dry-run] git -C $DEV_SETUP_ROOT checkout --quiet v1.10.0"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" describe --tags --exact-match HEAD)" = v1.1.0 ]
 }
 
@@ -147,8 +147,8 @@ STUB
   DEV_SETUP_ASSUME_YES=1
   run system_self_update
   [ "$status" -eq 1 ]
-  [[ "$output" == *"el clon tiene cambios locales: no se toca"* ]]
-  [[ "$output" == *"VERSION"* ]]
+  [[ "$output" == *"el clon tiene cambios locales: no se toca"* ]] || false
+  [[ "$output" == *"VERSION"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" describe --tags --exact-match HEAD)" = v1.1.0 ]
   [ "$(tail -n 1 "$DEV_SETUP_ROOT/VERSION")" = mio ]
 }
@@ -159,8 +159,8 @@ STUB
   DEV_SETUP_ASSUME_YES=1
   run system_self_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"El clon está en la rama main"* ]]
-  [[ "$output" == *"git -C ~/Claude/dev-setup pull"* ]]
+  [[ "$output" == *"El clon está en la rama main"* ]] || false
+  [[ "$output" == *"git -C ~/Claude/dev-setup pull"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" rev-parse --abbrev-ref HEAD)" = main ]
 }
 
@@ -169,7 +169,7 @@ STUB
   DEV_SETUP_ASSUME_YES=1
   run system_self_update
   [ "$status" -eq 1 ]
-  [[ "$output" == *"no está en una versión publicada"* ]]
+  [[ "$output" == *"no está en una versión publicada"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" describe --tags --exact-match HEAD)" = v2.0.0-beta.1 ]
 }
 
@@ -179,7 +179,7 @@ STUB
   DEV_SETUP_ASSUME_YES=1
   run system_self_update
   [ "$status" -eq 1 ]
-  [[ "$output" == *"No se pudo consultar la última versión"* ]]
+  [[ "$output" == *"No se pudo consultar la última versión"* ]] || false
   [ "$(git -C "$DEV_SETUP_ROOT" describe --tags --exact-match HEAD)" = v1.1.0 ]
 }
 

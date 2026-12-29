@@ -17,14 +17,14 @@ setup() {
 @test "sin Xcode avisa como instalarlo" {
   run ios_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"App Store"* ]]
+  [[ "$output" == *"App Store"* ]] || false
 }
 
 @test "con Xcode sin seleccionar sugiere xcode-select y no corre sudo" {
   mkdir -p "$DEV_SETUP_XCODE_APP"
   run ios_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"sudo xcode-select -s $DEV_SETUP_XCODE_APP/Contents/Developer"* ]]
+  [[ "$output" == *"sudo xcode-select -s $DEV_SETUP_XCODE_APP/Contents/Developer"* ]] || false
   [ "$(grep -c 'xcode-select -s' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -35,6 +35,6 @@ echo "$DEV_SETUP_XCODE_APP/Contents/Developer"
 STUB
   run ios_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"xcode-select usa ese Xcode"* ]]
-  [[ "$output" != *"sudo"* ]]
+  [[ "$output" == *"xcode-select usa ese Xcode"* ]] || false
+  [[ "$output" != *"sudo"* ]] || false
 }

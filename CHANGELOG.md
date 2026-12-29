@@ -6,6 +6,25 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- `doctor` termina con la lista de todos sus avisos, con la sección de cada uno. Su salida pasa de las 100 líneas y un aviso suelto en medio se perdía. Si se corta sin terminar, lo dice y no sale con 0.
+
+### Changed
+
+- Versiones al día: plataforma de Android 37.2, build-tools 37.0.0, la imagen del emulador 37.2 (unos 2,4 GB), nvm 0.42.0 y `ffmpeg` 9.1. `bootstrap` agrega las del SDK que falten y no quita las que ya tienes; `update` pasa a la nueva versión de nvm y de `ffmpeg` si los instaló dev-setup.
+- `bootstrap` y `update` terminan con código 1 si algo falló; antes terminaban con 0 aunque el resumen dijera "Falló". Si un script tuyo los corre, ahora se entera. `--help` lista los códigos de salida.
+- Lo que `update` no pudo actualizar (con Homebrew, el Android CLI, su SDK, una skill, Claude Code, un plugin o agent-skills) aparece en "Falló"; antes aparecía como revisado. Un clon de agent-skills en una rama sin remoto no se actualiza y no cuenta como falla.
+
+### Fixed
+
+- `bootstrap` y `update` podían dañar el `studio.vmoptions` de Android Studio: si su última línea no terminaba en salto de línea, `-Xmx` quedaba pegado a ella (`-Dide.x=true-Xmx4096m`), así que se perdían las dos opciones, y el resumen decía que no aceptaste el cambio. Ahora va en su propia línea. Si te pasó, corrige esa línea a mano o restaura el respaldo `studio.vmoptions.bak-<fecha>` que está al lado.
+- Con bash, `bootstrap` creaba `~/.bash_profile` aunque ya tuvieras `~/.profile` o `~/.bash_login`. Bash lee solo el primero que encuentra, así que dejaba de leer el tuyo y se perdían tus variables. Ahora el bloque va en el archivo que bash ya lee. Si te pasó, agrega `. ~/.profile` (o `. ~/.bash_login`) al inicio de `~/.bash_profile`.
+- `doctor`, `bootstrap` y `update` daban por buena una skill HB cuyo enlace estaba roto (por ejemplo, porque moviste el clon de agent-skills). Ahora lo avisan y dicen cómo arreglarlo.
+- Una descarga se quedaba esperando para siempre si el servidor dejaba de responder. Ahora se corta a los 15 segundos sin conectar o a los 30 sin recibir casi nada, se intenta tres veces y el resumen dice qué pasó. Los clones de git por HTTPS también tienen límite (60 segundos).
+- `bootstrap` y `update` podían cortarse sin resumen ni explicación: con el bloque de dev-setup incompleto en el archivo de arranque del shell, con un archivo de solo lectura o con un `claude` que no arranca. Ahora ese paso queda en "Falló", con lo que te toca hacer, y los demás siguen. Si algo falla sin estar previsto, o si cortas con Ctrl-C, igual se muestra lo que se alcanzó a hacer.
+- `doctor` se cortaba a veces en la sección Android, sin decir nada, si tenías `JAVA_HOME` definido: era una carrera entre dos procesos al leer el `Brewfile`.
+
 ## [1.6.1] - 2026-12-29
 
 ### Fixed

@@ -68,10 +68,10 @@ perfetto_ensure_trace_processor() {
     return 0
   fi
   new="$(new_temp_file)"
-  if ! run_cmd curl -fsSL -o "$new" "$TRACE_PROCESSOR_URL"; then
+  if ! download "$TRACE_PROCESSOR_URL" "$new"; then
     rm -f "$new"
     warn "No se pudo descargar $TRACE_PROCESSOR_URL"
-    summary_add fallo "trace_processor: no se pudo descargar de $(url_host "$TRACE_PROCESSOR_URL")"
+    summary_add fallo "trace_processor: $DOWNLOAD_ERROR"
     next_step "Cuando tengas conexión, vuelve a correr dev-setup: no se pudo descargar trace_processor"
     return 0
   fi

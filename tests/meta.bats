@@ -7,6 +7,14 @@
   [ "$status" -eq 1 ]
 }
 
+# Con Bash 3.2, un [[ ]] que falla a mitad de un test no lo hace fallar, y un comando negado con ! no lo hace en
+# ninguna version: el test pasa sin comprobar nada. Con "|| false" al final, los dos fallan.
+@test "ninguna comprobacion de los tests puede fallar en silencio" {
+  run bash -c 'grep -nE "^[[:space:]]*(\[\[|!) " "$@" | grep -v "|| false$"' _ "$BATS_TEST_DIRNAME"/*.bats
+  [ -z "$output" ]
+  [ "$status" -eq 1 ]
+}
+
 @test "en el Brewfile, el valor por defecto de cada grupo es el de dev-setup" {
   root="$BATS_TEST_DIRNAME/.."
   # shellcheck source=/dev/null

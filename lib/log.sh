@@ -14,10 +14,19 @@ log_to_file() {
   printf '%s [%s] %s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$1" "$2" >>"$DEV_SETUP_LOG_FILE"
 }
 
-section() { printf '\n%s==> %s%s\n' "$C_BOLD" "$1" "$C_RESET"; log_to_file SECTION "$1"; }
+# Los avisos que se mostraron, uno por línea y con la sección en la que salieron: doctor los repite al final.
+LOG_SECTION=""
+LOG_WARNINGS=""
+
+section() { LOG_SECTION="$1"; printf '\n%s==> %s%s\n' "$C_BOLD" "$1" "$C_RESET"; log_to_file SECTION "$1"; }
 info() { printf '  · %s\n' "$1"; log_to_file INFO "$1"; }
 ok() { printf '  %s✔%s %s\n' "$C_GREEN" "$C_RESET" "$1"; log_to_file OK "$1"; }
-warn() { printf '  %s⚠%s %s\n' "$C_YELLOW" "$C_RESET" "$1" >&2; log_to_file WARN "$1"; }
+warn() {
+  LOG_WARNINGS="$LOG_WARNINGS${LOG_SECTION:+$LOG_SECTION: }$1
+"
+  printf '  %s⚠%s %s\n' "$C_YELLOW" "$C_RESET" "$1" >&2
+  log_to_file WARN "$1"
+}
 error() { printf '  %s✖%s %s\n' "$C_RED" "$C_RESET" "$1" >&2; log_to_file ERROR "$1"; }
 die() { error "$1"; exit 1; }
 dim() { printf '%s%s%s\n' "$C_DIM" "$1" "$C_RESET"; }

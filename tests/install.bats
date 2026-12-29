@@ -37,8 +37,8 @@ make_fake_dev_setup_origin() {
   export DEV_SETUP_REF=v9.9.8
   run bash "$INSTALL"
   [ "$status" -eq 0 ]
-  [[ "$output" != *"warning"* ]]
-  [[ "$output" != *"detached"* ]]
+  [[ "$output" != *"warning"* ]] || false
+  [[ "$output" != *"detached"* ]] || false
   [ "$(git -C "$DEV_SETUP_DIR" describe --tags)" = v9.9.8 ]
 }
 
@@ -46,7 +46,7 @@ make_fake_dev_setup_origin() {
   export DEV_SETUP_REF=v0.0.0
   run bash "$INSTALL"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"No existe la versión v0.0.0"* ]]
+  [[ "$output" == *"No existe la versión v0.0.0"* ]] || false
   [ ! -e "$DEV_SETUP_DIR" ]
   mkdir -p "$DEV_SETUP_DIR"
   run bash "$INSTALL"
@@ -84,7 +84,7 @@ STUB
   export FAKE_NO_CLT=1
   run bash "$INSTALL"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"vuelve a correr este comando"* ]]
+  [[ "$output" == *"vuelve a correr este comando"* ]] || false
   [ ! -e "$DEV_SETUP_DIR" ]
 }
 
@@ -93,7 +93,7 @@ STUB
   printf 'mio\n' >"$DEV_SETUP_DIR/cambio-local"
   run bash "$INSTALL"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"se usa tal como está"* ]]
+  [[ "$output" == *"se usa tal como está"* ]] || false
   [ -e "$DEV_SETUP_DIR/cambio-local" ]
   grep -qx 'dev-setup bootstrap' "$FAKE_LOG"
 }
@@ -103,7 +103,7 @@ STUB
   printf 'mio\n' >"$DEV_SETUP_DIR/archivo"
   run bash "$INSTALL"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"no se toca"* ]]
+  [[ "$output" == *"no se toca"* ]] || false
   [ "$(cat "$DEV_SETUP_DIR/archivo")" = mio ]
   [ "$(grep -c '^dev-setup' "$FAKE_LOG")" -eq 0 ]
 }
@@ -115,7 +115,7 @@ echo Linux
 STUB
   run bash "$INSTALL"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"solo instala en macOS"* ]]
+  [[ "$output" == *"solo instala en macOS"* ]] || false
   [ ! -e "$DEV_SETUP_DIR" ]
 }
 
@@ -136,7 +136,7 @@ clone_pinned() {
 @test "al clonar dice que esa carpeta es la instalacion" {
   run bash "$INSTALL"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Esa carpeta es la instalación"* ]]
+  [[ "$output" == *"Esa carpeta es la instalación"* ]] || false
 }
 
 @test "con --yes, pasa un clon fijo en una version anterior a la de este instalador" {
@@ -145,7 +145,7 @@ clone_pinned() {
   export DEV_SETUP_REF=v9.9.10
   run bash "$INSTALL" --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"dev-setup pasó de v9.9.9 a v9.9.10"* ]]
+  [[ "$output" == *"dev-setup pasó de v9.9.9 a v9.9.10"* ]] || false
   [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.10 ]
   grep -qx 'dev-setup bootstrap --yes' "$FAKE_LOG"
 }
@@ -156,8 +156,8 @@ clone_pinned() {
   export DEV_SETUP_REF=v9.9.10
   run bash "$INSTALL"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"en v9.9.9; este instalador es v9.9.10"* ]]
-  [[ "$output" == *"Se usa v9.9.9 tal como está. Para pasar a v9.9.10: git -C $DEV_SETUP_DIR fetch --tags"* ]]
+  [[ "$output" == *"en v9.9.9; este instalador es v9.9.10"* ]] || false
+  [[ "$output" == *"Se usa v9.9.9 tal como está. Para pasar a v9.9.10: git -C $DEV_SETUP_DIR fetch --tags"* ]] || false
   [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.9 ]
   grep -qx 'dev-setup bootstrap' "$FAKE_LOG"
 }
@@ -169,7 +169,7 @@ clone_pinned() {
   export DEV_SETUP_REF=v9.9.10
   run bash "$INSTALL" --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"El clon tiene cambios locales: se usa v9.9.9 tal como está"* ]]
+  [[ "$output" == *"El clon tiene cambios locales: se usa v9.9.9 tal como está"* ]] || false
   [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.9 ]
   [ "$(tail -n 1 "$DEV_SETUP_DIR/bin/dev-setup")" = "# mio" ]
 }
@@ -190,7 +190,7 @@ clone_pinned() {
   clone_pinned v9.9.10
   run bash "$INSTALL" --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"en v9.9.10, más nueva que este instalador (v9.9.9)"* ]]
+  [[ "$output" == *"en v9.9.10, más nueva que este instalador (v9.9.9)"* ]] || false
   [ "$(git -C "$DEV_SETUP_DIR" describe --tags --exact-match HEAD)" = v9.9.10 ]
 }
 
@@ -198,6 +198,6 @@ clone_pinned() {
   clone_pinned v9.9.9
   run bash "$INSTALL"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"dev-setup v9.9.9 ya está en $DEV_SETUP_DIR"* ]]
+  [[ "$output" == *"dev-setup v9.9.9 ya está en $DEV_SETUP_DIR"* ]] || false
   grep -qx 'dev-setup bootstrap' "$FAKE_LOG"
 }

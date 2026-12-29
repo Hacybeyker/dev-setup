@@ -37,6 +37,9 @@ summary_add() {
 "
 }
 
+# has_failures: algo quedó como "fallo" en el resumen. bootstrap y update terminan entonces con 1.
+has_failures() { [ -n "$(summary_items fallo)" ]; }
+
 summary_label() {
   case "$1" in
     instalado) printf 'Instalado' ;;
@@ -82,6 +85,21 @@ print_summary() {
 $items
 ITEMS
   done
+}
+
+# print_warnings: cierre de doctor. Su salida es larga y un aviso suelto en medio se pierde: aquí van todos juntos.
+print_warnings() {
+  local warnings="$LOG_WARNINGS" line count
+  section "Resultado"
+  if [ -z "$warnings" ]; then
+    ok "Sin avisos"
+    return 0
+  fi
+  count="$(grep -c . <<<"$warnings")"
+  if [ "$count" -eq 1 ]; then info "1 aviso:"; else info "$count avisos:"; fi
+  while IFS= read -r line; do
+    [ -z "$line" ] || printf '  %s⚠%s %s\n' "$C_YELLOW" "$C_RESET" "$line"
+  done <<<"$warnings"
 }
 
 # print_verify <comandos>: los comandos de <módulo>_verify, más dev-setup doctor.

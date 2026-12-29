@@ -32,10 +32,10 @@ SCRIPT
   run perfetto_install
   [ "$status" -eq 0 ]
   [ -x "$DEST" ]
-  grep -q '^curl -fsSL -o .* https://get.perfetto.dev/trace_processor$' "$FAKE_LOG"
+  grep -q '^curl .* https://get.perfetto.dev/trace_processor$' "$FAKE_LOG"
   grep -qx 'trace_processor --version' "$FAKE_LOG"
-  [[ "$output" == *"trace_processor v59.1 instalado en $DEST"* ]]
-  [[ "$output" == *"trace_processor --version: Perfetto v59.1-fake"* ]]
+  [[ "$output" == *"trace_processor v59.1 instalado en $DEST"* ]] || false
+  [[ "$output" == *"trace_processor --version: Perfetto v59.1-fake"* ]] || false
 }
 
 @test "la segunda vez no cambia el script" {
@@ -44,7 +44,7 @@ SCRIPT
   cp "$DEST" "$BATS_TEST_TMPDIR/first"
   run perfetto_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"trace_processor v59.1 ya está al día"* ]]
+  [[ "$output" == *"trace_processor v59.1 ya está al día"* ]] || false
   cmp "$DEST" "$BATS_TEST_TMPDIR/first"
 }
 
@@ -54,7 +54,7 @@ SCRIPT
   fake_script v60.0
   run perfetto_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"trace_processor actualizado: v59.1 → v60.0"* ]]
+  [[ "$output" == *"trace_processor actualizado: v59.1 → v60.0"* ]] || false
   cmp "$DEST" "$FAKE_INSTALLER_SCRIPT"
   [ -x "$DEST" ]
 }
@@ -63,9 +63,9 @@ SCRIPT
   fake_script v59.1
   run perfetto_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Falta trace_processor"* ]]
+  [[ "$output" == *"Falta trace_processor"* ]] || false
   perfetto_update >/dev/null 2>&1
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"Para instalar trace_processor, corre dev-setup bootstrap"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"Para instalar trace_processor, corre dev-setup bootstrap"* ]] || false
   [ ! -e "$DEST" ]
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
 }
@@ -76,13 +76,13 @@ SCRIPT
   printf '#!/bin/sh\necho mio\n' >"$DEST"
   run perfetto_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no es el trace_processor oficial de Perfetto: no se toca"* ]]
+  [[ "$output" == *"no es el trace_processor oficial de Perfetto: no se toca"* ]] || false
   [ "$(sed -n 2p "$DEST")" = "echo mio" ]
   rm "$DEST"
   cp "$FAKE_INSTALLER_SCRIPT" "$BATS_TEST_TMPDIR/mi-trace_processor"
   ln -s "$BATS_TEST_TMPDIR/mi-trace_processor" "$DEST"
   run perfetto_update
-  [[ "$output" == *"no se toca"* ]]
+  [[ "$output" == *"no se toca"* ]] || false
   [ -L "$DEST" ]
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
 }
@@ -94,7 +94,7 @@ echo "Perfetto propio"
 STUB
   run perfetto_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"instalado fuera de dev-setup: se respeta"* ]]
+  [[ "$output" == *"instalado fuera de dev-setup: se respeta"* ]] || false
   [ ! -e "$DEST" ]
   [ "$(grep -c '^curl' "$FAKE_LOG")" -eq 0 ]
 }
@@ -102,10 +102,10 @@ STUB
 @test "si la descarga falla, avisa, lo deja pendiente y sigue" {
   perfetto_install >/dev/null 2>&1
   [ ! -e "$DEST" ]
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"no se pudo descargar trace_processor"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"no se pudo descargar trace_processor"* ]] || false
   run perfetto_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo descargar https://get.perfetto.dev/trace_processor"* ]]
+  [[ "$output" == *"No se pudo descargar https://get.perfetto.dev/trace_processor"* ]] || false
 }
 
 @test "si lo descargado no es el script de Perfetto, no lo instala" {
@@ -113,7 +113,7 @@ STUB
   printf '<html>error</html>\n' >"$FAKE_INSTALLER_SCRIPT"
   run perfetto_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no es el script de Perfetto: no se instala"* ]]
+  [[ "$output" == *"no es el script de Perfetto: no se instala"* ]] || false
   [ ! -e "$DEST" ]
 }
 
@@ -121,15 +121,15 @@ STUB
   fake_script v59.1 1
   perfetto_install >/dev/null 2>&1
   [ -x "$DEST" ]
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"trace_processor --version"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"trace_processor --version"* ]] || false
 }
 
 @test "dry-run no descarga ni instala" {
   fake_script v59.1
   DEV_SETUP_DRY_RUN=1 run perfetto_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://get.perfetto.dev/trace_processor"* ]]
-  [[ "$output" == *"Si es distinto del instalado, se copia a $DEST"* ]]
+  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://get.perfetto.dev/trace_processor"* ]] || false
+  [[ "$output" == *"Si es distinto del instalado, se copia a $DEST"* ]] || false
   [ ! -e "$DEST" ]
   [ ! -s "$FAKE_LOG" ]
 }
@@ -140,13 +140,13 @@ STUB
   : >"$FAKE_LOG"
   run perfetto_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"trace_processor v59.1 en $DEST"* ]]
-  [[ "$output" == *"El binario nativo se descarga la primera vez"* ]]
+  [[ "$output" == *"trace_processor v59.1 en $DEST"* ]] || false
+  [[ "$output" == *"El binario nativo se descarga la primera vez"* ]] || false
   [ ! -s "$FAKE_LOG" ]
   mkdir -p "$HOME/.local/share/perfetto/prebuilts"
   : >"$HOME/.local/share/perfetto/prebuilts/trace_processor_shell-8488edbefadfc4be"
   run perfetto_doctor
-  [[ "$output" == *"Binario nativo descargado"* ]]
+  [[ "$output" == *"Binario nativo descargado"* ]] || false
 }
 
 @test "bootstrap instala trace_processor y la segunda vez no cambia nada" {
@@ -154,8 +154,8 @@ STUB
   export DEV_SETUP_SKIP_OS_CHECK=1
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"==> Perfetto (trace_processor)"*"instalado en $DEST"* ]]
+  [[ "$output" == *"==> Perfetto (trace_processor)"*"instalado en $DEST"* ]] || false
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ya está al día"* ]]
+  [[ "$output" == *"ya está al día"* ]] || false
 }

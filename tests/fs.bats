@@ -28,7 +28,7 @@ backups() { find "$HOME" -name '.zshrc.bak-*' | wc -l | tr -d ' '; }
   ensure_block "$FILE" dev-setup 'export A=1'
   cp "$FILE" "$BATS_TEST_TMPDIR/first"
   run ensure_block "$FILE" dev-setup 'export A=1'
-  [[ "$output" == *"ya está al día"* ]]
+  [[ "$output" == *"ya está al día"* ]] || false
   cmp "$FILE" "$BATS_TEST_TMPDIR/first"
   [ "$(backups)" -eq 1 ]
 }
@@ -44,7 +44,7 @@ backups() { find "$HOME" -name '.zshrc.bak-*' | wc -l | tr -d ' '; }
   DEV_SETUP_DRY_RUN=1
   run ensure_block "$FILE" dev-setup 'export A=1'
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"* ]]
+  [[ "$output" == *"[dry-run]"* ]] || false
   [ "$(cat "$FILE")" = original ]
   [ "$(backups)" -eq 0 ]
 }

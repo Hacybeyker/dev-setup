@@ -25,6 +25,9 @@ main() {
   local repo_url="${DEV_SETUP_REPO_URL:-https://github.com/Hacybeyker/dev-setup.git}"
   local dir="${DEV_SETUP_DIR:-$HOME/Claude/dev-setup}"
 
+  # git corta el clon si en 60 segundos no llega casi nada, en vez de esperar para siempre.
+  export GIT_HTTP_LOW_SPEED_LIMIT="${GIT_HTTP_LOW_SPEED_LIMIT:-1000}" GIT_HTTP_LOW_SPEED_TIME="${GIT_HTTP_LOW_SPEED_TIME:-60}"
+
   say "dev-setup: instalación inicial ($ref)"
   check_macos
   ensure_clt
@@ -69,7 +72,7 @@ ensure_clt() {
   ok "Command Line Tools instaladas"
 }
 
-is_version() { printf '%s\n' "$1" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; }
+is_version() { [[ "$1" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
 
 # version_lt <a> <b>: a es menor que b (versiones X.Y.Z).
 version_lt() {

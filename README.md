@@ -34,7 +34,7 @@ dev-setup bootstrap --dry-run  # lo que haría, sin hacerlo
 dev-setup bootstrap            # instala solo lo que falta
 ```
 
-Todas las opciones: `dev-setup --help`. Con `-y` acepta las confirmaciones sin preguntar.
+`doctor` termina con la lista de todos sus avisos. Todas las opciones: `dev-setup --help`. Con `-y` acepta las confirmaciones sin preguntar. `bootstrap` y `update` terminan con código 1 si algo falló, y el resumen dice qué.
 
 ### Día a día
 
@@ -102,7 +102,7 @@ Si el instalador oficial de una herramienta falla (por ejemplo, porque la red de
 - **Claude Code:** `~/.claude/settings.json` sin atribución de IA en commits ni PRs, y con permiso para leer las carpetas de skills. Solo agrega lo que falta: tus claves y valores se quedan como están. Si Claude Code no está instalado, no lo toca.
 - **agent-skills:** lo clona junto a dev-setup (por ejemplo `~/Claude/agent-skills`) y corre su `install.sh`. Si la carpeta ya existe y no es un clon, no la toca.
 - **Android Studio:** memoria del IDE (`-Xmx` en `studio.vmoptions`) según la RAM: 4 GB con menos de 32 GB, 6 GB desde 32 GB y 8 GB desde 64 GB, o el valor de `DEV_SETUP_STUDIO_XMX` en `local.env`. Si ya tiene uno (por ejemplo, puesto desde *Settings → Memory Settings*), lo respeta. Hace falta haber abierto Android Studio una vez.
-- **Shell:** un único bloque marcado `# >>> dev-setup >>>` en `~/.zshrc` (o `$ZDOTDIR/.zshrc`) con zsh, o en `~/.bash_profile` con bash, con `~/.local/bin` en el `PATH`, Homebrew, `JAVA_HOME`, `ANDROID_HOME`, las herramientas del SDK (`adb`, `emulator`, cada una por separado) y nvm si el grupo `node` está activo. Cada línea respeta lo que ya tengas definido.
+- **Shell:** un único bloque marcado `# >>> dev-setup >>>` en `~/.zshrc` (o `$ZDOTDIR/.zshrc`) con zsh, o, con bash, en el archivo que bash ya lee (`~/.bash_profile`, `~/.bash_login` o `~/.profile`; si no hay ninguno, crea `~/.bash_profile`), con `~/.local/bin` en el `PATH`, Homebrew, `JAVA_HOME`, `ANDROID_HOME`, las herramientas del SDK (`adb`, `emulator`, cada una por separado) y nvm si el grupo `node` está activo. Cada línea respeta lo que ya tengas definido.
 - **Repos (opcional):** clona los repos de `repos.txt` que falten. Nunca hace pull ni toca una carpeta que ya existe: tus repos pueden tener trabajo en curso.
 
 ## Qué no hace, y por qué

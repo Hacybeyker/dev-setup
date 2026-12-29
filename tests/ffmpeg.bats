@@ -67,11 +67,11 @@ downloads() { grep -c '^curl' "$FAKE_LOG" || true; }
   cmp "$DEST" "$FAKE_INSTALLER_SCRIPT"
   grep -qx 'version=9.0.2' "$MARKER"
   grep -qx "sha256=$(fake_sha "$DEST")" "$MARKER"
-  grep -q '^curl -fsSL -o .* https://ffmpeg.example/9.0.2/ffmpeg.zip$' "$FAKE_LOG"
+  grep -q '^curl .* https://ffmpeg.example/9.0.2/ffmpeg.zip$' "$FAKE_LOG"
   grep -qx 'ffmpeg -hide_banner -version' "$FAKE_LOG"
-  [[ "$output" == *"ffmpeg 9.0.2 instalado en ~/.local/bin/ffmpeg"* ]]
-  [[ "$output" == *"ffmpeg -version: ffmpeg version 9.0.2-fake"* ]]
-  [[ "$output" == *"ffmpeg tiene el filtro drawtext"* ]]
+  [[ "$output" == *"ffmpeg 9.0.2 instalado en ~/.local/bin/ffmpeg"* ]] || false
+  [[ "$output" == *"ffmpeg -version: ffmpeg version 9.0.2-fake"* ]] || false
+  [[ "$output" == *"ffmpeg tiene el filtro drawtext"* ]] || false
   [ "$(ffmpeg_state)" = propio ]
 }
 
@@ -83,7 +83,7 @@ downloads() { grep -c '^curl' "$FAKE_LOG" || true; }
   : >"$FAKE_LOG"
   run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ffmpeg 9.0.2 ya está en ~/.local/bin/ffmpeg"* ]]
+  [[ "$output" == *"ffmpeg 9.0.2 ya está en ~/.local/bin/ffmpeg"* ]] || false
   [ ! -s "$FAKE_LOG" ]
   cmp "$DEST" "$BATS_TEST_TMPDIR/first-bin"
   cmp "$MARKER" "$BATS_TEST_TMPDIR/first-marker"
@@ -96,20 +96,20 @@ downloads() { grep -c '^curl' "$FAKE_LOG" || true; }
   ffmpeg_install >/dev/null 2>&1
   [ ! -e "$DEST" ]
   [ ! -e "$MARKER" ]
-  [[ "$DEV_SETUP_SUMMARY" == *"fallo|ffmpeg: el SHA256 de la descarga no coincide"* ]]
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"No se instaló ffmpeg: el SHA256 de la descarga no coincide"* ]]
+  [[ "$DEV_SETUP_SUMMARY" == *"fallo|ffmpeg: el SHA256 de la descarga no coincide"* ]] || false
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"No se instaló ffmpeg: el SHA256 de la descarga no coincide"* ]] || false
   [ "$(grep -c '^unzip' "$FAKE_LOG" || true)" -eq 0 ]
   run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no es el de ffmpeg/builds.txt: no se instala"* ]]
+  [[ "$output" == *"no es el de ffmpeg/builds.txt: no se instala"* ]] || false
 }
 
 @test "dry-run no descarga ni instala" {
   fake_build 9.0.2
   DEV_SETUP_DRY_RUN=1 run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://ffmpeg.example/9.0.2/ffmpeg.zip"* ]]
-  [[ "$output" == *"Si su SHA256 es el de ffmpeg/builds.txt, se copia a ~/.local/bin/ffmpeg"* ]]
+  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://ffmpeg.example/9.0.2/ffmpeg.zip"* ]] || false
+  [[ "$output" == *"Si su SHA256 es el de ffmpeg/builds.txt, se copia a ~/.local/bin/ffmpeg"* ]] || false
   [ ! -e "$DEST" ]
   [ ! -e "$MARKER" ]
   [ ! -s "$FAKE_LOG" ]
@@ -121,7 +121,7 @@ downloads() { grep -c '^curl' "$FAKE_LOG" || true; }
   fake_build 9.1.0
   run ffmpeg_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ffmpeg actualizado: 9.0.2 → 9.1.0"* ]]
+  [[ "$output" == *"ffmpeg actualizado: 9.0.2 → 9.1.0"* ]] || false
   cmp "$DEST" "$FAKE_INSTALLER_SCRIPT"
   grep -qx 'version=9.1.0' "$MARKER"
   [ "$(ffmpeg_state)" = propio ]
@@ -133,7 +133,7 @@ downloads() { grep -c '^curl' "$FAKE_LOG" || true; }
   : >"$FAKE_LOG"
   DEV_SETUP_SUMMARY=""
   ffmpeg_update >/dev/null
-  [[ "$DEV_SETUP_SUMMARY" == *"revisado|ffmpeg 9.0.2"* ]]
+  [[ "$DEV_SETUP_SUMMARY" == *"revisado|ffmpeg 9.0.2"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
@@ -141,9 +141,9 @@ downloads() { grep -c '^curl' "$FAKE_LOG" || true; }
   fake_build 9.0.2
   run ffmpeg_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Falta ffmpeg"* ]]
+  [[ "$output" == *"Falta ffmpeg"* ]] || false
   ffmpeg_update >/dev/null 2>&1
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"Para instalar ffmpeg, corre dev-setup bootstrap"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"Para instalar ffmpeg, corre dev-setup bootstrap"* ]] || false
   [ ! -e "$DEST" ]
   [ "$(downloads)" -eq 0 ]
 }
@@ -175,13 +175,13 @@ STUB
   printf '#!/bin/sh\necho mio\n' >"$DEST"
   run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"~/.local/bin/ffmpeg no lo instaló dev-setup: no se toca"* ]]
+  [[ "$output" == *"~/.local/bin/ffmpeg no lo instaló dev-setup: no se toca"* ]] || false
   [ "$(sed -n 2p "$DEST")" = "echo mio" ]
   rm "$DEST"
   cp "$FAKE_INSTALLER_SCRIPT" "$BATS_TEST_TMPDIR/mi-ffmpeg"
   ln -s "$BATS_TEST_TMPDIR/mi-ffmpeg" "$DEST"
   run ffmpeg_update
-  [[ "$output" == *"no se toca"* ]]
+  [[ "$output" == *"no se toca"* ]] || false
   [ -L "$DEST" ]
   [ ! -e "$MARKER" ]
   [ "$(downloads)" -eq 0 ]
@@ -196,9 +196,9 @@ STUB
   [ -z "$DEV_SETUP_NEXT_STEPS" ]
   run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"instalado fuera de dev-setup: se respeta"* ]]
+  [[ "$output" == *"instalado fuera de dev-setup: se respeta"* ]] || false
   run ffmpeg_update
-  [[ "$output" == *"instalado fuera de dev-setup: se actualiza por su cuenta"* ]]
+  [[ "$output" == *"instalado fuera de dev-setup: se actualiza por su cuenta"* ]] || false
   [ ! -e "$DEST" ]
   [ "$(downloads)" -eq 0 ]
 }
@@ -209,21 +209,21 @@ STUB
 echo " .. pad               V->V       Pad the input video."
 STUB
   ffmpeg_install >/dev/null 2>&1
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"no tiene drawtext (le falta libfreetype)"* ]]
-  [[ "$DEV_SETUP_SUMMARY" == *"ya|ffmpeg (fuera de dev-setup, sin drawtext)"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"no tiene drawtext (le falta libfreetype)"* ]] || false
+  [[ "$DEV_SETUP_SUMMARY" == *"ya|ffmpeg (fuera de dev-setup, sin drawtext)"* ]] || false
   [ ! -e "$DEST" ]
   [ "$(downloads)" -eq 0 ]
   run ffmpeg_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"instalado fuera de dev-setup, no tiene drawtext"* ]]
+  [[ "$output" == *"instalado fuera de dev-setup, no tiene drawtext"* ]] || false
 }
 
 @test "si el build no tiene drawtext, lo instala pero lo anota como falla" {
   fake_build 9.0.2 0
   ffmpeg_install >/dev/null 2>&1
   [ -x "$DEST" ]
-  [[ "$DEV_SETUP_SUMMARY" == *"fallo|ffmpeg: no tiene el filtro drawtext"* ]]
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"no tiene drawtext"* ]]
+  [[ "$DEV_SETUP_SUMMARY" == *"fallo|ffmpeg: no tiene el filtro drawtext"* ]] || false
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"no tiene drawtext"* ]] || false
 }
 
 @test "si macOS lo deja en cuarentena, no lo ejecuta y da el comando para quitarla" {
@@ -231,10 +231,10 @@ STUB
   export FAKE_QUARANTINE=1
   ffmpeg_install >/dev/null 2>&1
   [ -x "$DEST" ]
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"xattr -d com.apple.quarantine ~/.local/bin/ffmpeg"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"xattr -d com.apple.quarantine ~/.local/bin/ffmpeg"* ]] || false
   [ "$(grep -c '^ffmpeg' "$FAKE_LOG" || true)" -eq 0 ]
   run ffmpeg_doctor
-  [[ "$output" == *"en cuarentena"* ]]
+  [[ "$output" == *"en cuarentena"* ]] || false
 }
 
 @test "si la descarga falla, avisa, lo deja pendiente y sigue" {
@@ -242,10 +242,10 @@ STUB
   unset FAKE_INSTALLER_SCRIPT
   ffmpeg_install >/dev/null 2>&1
   [ ! -e "$DEST" ]
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"no se pudo descargar ffmpeg"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"no se pudo descargar ffmpeg"* ]] || false
   run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo descargar https://ffmpeg.example/9.0.2/ffmpeg.zip"* ]]
+  [[ "$output" == *"No se pudo descargar https://ffmpeg.example/9.0.2/ffmpeg.zip"* ]] || false
 }
 
 @test "si el zip no trae el binario, no instala nada" {
@@ -253,11 +253,11 @@ STUB
   export FAKE_ZIP_EMPTY=1
   run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no trae el binario ffmpeg: no se instala"* ]]
+  [[ "$output" == *"no trae el binario ffmpeg: no se instala"* ]] || false
   [ ! -e "$DEST" ]
   [ ! -e "$MARKER" ]
   ffmpeg_install >/dev/null 2>&1
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"no trae el binario"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"no trae el binario"* ]] || false
 }
 
 @test "bootstrap y update con --dry-run no descargan ni instalan ffmpeg" {
@@ -265,7 +265,7 @@ STUB
   export DEV_SETUP_SKIP_OS_CHECK=1
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://ffmpeg.example/9.0.2/ffmpeg.zip"* ]]
+  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://ffmpeg.example/9.0.2/ffmpeg.zip"* ]] || false
   [ ! -e "$DEST" ]
   [ ! -e "$MARKER" ]
   [ "$(grep -c 'ffmpeg.example' "$FAKE_LOG" || true)" -eq 0 ]
@@ -275,7 +275,7 @@ STUB
   : >"$FAKE_LOG"
   run "$DEV_SETUP" update --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://ffmpeg.example/9.1.0/ffmpeg.zip"* ]]
+  [[ "$output" == *"[dry-run] curl -fsSL -o '<temporal>' https://ffmpeg.example/9.1.0/ffmpeg.zip"* ]] || false
   cmp "$DEST" "$BATS_TEST_TMPDIR/first-bin"
   grep -qx 'version=9.0.2' "$MARKER"
   [ "$(grep -c 'ffmpeg.example' "$FAKE_LOG" || true)" -eq 0 ]
@@ -285,7 +285,7 @@ STUB
   printf 'otra-arquitectura 9.0.2 https://ffmpeg.example/ffmpeg.zip %064d\n' 0 >"$DEV_SETUP_FFMPEG_DATA/builds.txt"
   run ffmpeg_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no tiene un build para $(uname -m)"* ]]
+  [[ "$output" == *"no tiene un build para $(uname -m)"* ]] || false
   [ ! -e "$DEST" ]
   [ ! -s "$FAKE_LOG" ]
 }
@@ -293,17 +293,17 @@ STUB
 @test "doctor muestra la version sin ejecutarlo ni usar la red" {
   fake_build 9.0.2
   run ffmpeg_doctor
-  [[ "$output" == *"Falta ffmpeg: corre dev-setup bootstrap"* ]]
+  [[ "$output" == *"Falta ffmpeg: corre dev-setup bootstrap"* ]] || false
   ffmpeg_install >/dev/null
   : >"$FAKE_LOG"
   run ffmpeg_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ffmpeg 9.0.2 en ~/.local/bin/ffmpeg, instalado por dev-setup"* ]]
-  [[ "$output" != *"corre dev-setup update"* ]]
+  [[ "$output" == *"ffmpeg 9.0.2 en ~/.local/bin/ffmpeg, instalado por dev-setup"* ]] || false
+  [[ "$output" != *"corre dev-setup update"* ]] || false
   [ ! -s "$FAKE_LOG" ]
   fake_build 9.1.0
   run ffmpeg_doctor
-  [[ "$output" == *"dev-setup fija ffmpeg 9.1.0: corre dev-setup update"* ]]
+  [[ "$output" == *"dev-setup fija ffmpeg 9.1.0: corre dev-setup update"* ]] || false
   [ ! -s "$FAKE_LOG" ]
 }
 
@@ -312,14 +312,14 @@ STUB
   export DEV_SETUP_SKIP_OS_CHECK=1
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"==> ffmpeg"*"ffmpeg 9.0.2 instalado en ~/.local/bin/ffmpeg"* ]]
-  [[ "$output" == *"ffmpeg -hide_banner -filters | grep drawtext"* ]]
+  [[ "$output" == *"==> ffmpeg"*"ffmpeg 9.0.2 instalado en ~/.local/bin/ffmpeg"* ]] || false
+  [[ "$output" == *"ffmpeg -hide_banner -filters | grep drawtext"* ]] || false
   cp "$DEST" "$BATS_TEST_TMPDIR/first-bin"
   cp "$MARKER" "$BATS_TEST_TMPDIR/first-marker"
   : >"$FAKE_LOG"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ffmpeg 9.0.2 ya está"* ]]
+  [[ "$output" == *"ffmpeg 9.0.2 ya está"* ]] || false
   [ "$(grep -c 'ffmpeg.example' "$FAKE_LOG" || true)" -eq 0 ]
   cmp "$DEST" "$BATS_TEST_TMPDIR/first-bin"
   cmp "$MARKER" "$BATS_TEST_TMPDIR/first-marker"
@@ -330,12 +330,12 @@ STUB
   export DEV_SETUP_SKIP_OS_CHECK=1
   run "$DEV_SETUP" bootstrap --yes --without android
   [ "$status" -eq 0 ]
-  [[ "$output" != *"==> ffmpeg"* ]]
-  [[ "$output" != *"ffmpeg -hide_banner"* ]]
+  [[ "$output" != *"==> ffmpeg"* ]] || false
+  [[ "$output" != *"ffmpeg -hide_banner"* ]] || false
   [ ! -e "$DEST" ]
   [ "$(grep -c 'ffmpeg.example' "$FAKE_LOG" || true)" -eq 0 ]
   run "$DEV_SETUP" doctor
-  [[ "$output" != *"==> ffmpeg"* ]]
+  [[ "$output" != *"==> ffmpeg"* ]] || false
 }
 
 @test "sin el grupo skills no corre nada de ffmpeg, pero si lo demas de Android" {
@@ -343,12 +343,12 @@ STUB
   export DEV_SETUP_SKIP_OS_CHECK=1
   run "$DEV_SETUP" bootstrap --yes --without skills
   [ "$status" -eq 0 ]
-  [[ "$output" != *"==> ffmpeg"* ]]
-  [[ "$output" == *"==> Perfetto (trace_processor)"* ]]
+  [[ "$output" != *"==> ffmpeg"* ]] || false
+  [[ "$output" == *"==> Perfetto (trace_processor)"* ]] || false
   [ ! -e "$DEST" ]
   [ "$(grep -c 'ffmpeg.example' "$FAKE_LOG" || true)" -eq 0 ]
   run "$DEV_SETUP" doctor
-  [[ "$output" != *"==> ffmpeg"* ]]
+  [[ "$output" != *"==> ffmpeg"* ]] || false
 }
 
 @test "doctor no alarma por otro ffmpeg antes en el PATH: hb-performance elige el que tiene drawtext" {
@@ -359,7 +359,7 @@ echo "ffmpeg de otro lugar, sin filtros"
 STUB
   run ffmpeg_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"ffmpeg 9.0.2 en ~/.local/bin/ffmpeg, instalado por dev-setup"* ]]
-  [[ "$output" != *"⚠"* ]]
-  [[ "$output" != *"$STUBS/ffmpeg"* ]]
+  [[ "$output" == *"ffmpeg 9.0.2 en ~/.local/bin/ffmpeg, instalado por dev-setup"* ]] || false
+  [[ "$output" != *"⚠"* ]] || false
+  [[ "$output" != *"$STUBS/ffmpeg"* ]] || false
 }

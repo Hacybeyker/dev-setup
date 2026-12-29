@@ -40,7 +40,7 @@ make_origin() {
   printf '%s ~/Projects/a\n' "$ORIGIN/app-a" >"$DEV_SETUP_REPOS"
   run repos_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"no es un clon: no se toca"* ]]
+  [[ "$output" == *"no es un clon: no se toca"* ]] || false
   [ ! -e "$HOME/Projects/a/.git" ]
   [ "$(cat "$HOME/Projects/a/notas")" = mio ]
 }
@@ -51,7 +51,7 @@ make_origin() {
   [ -e "$HOME/Projects/b/.git" ]
   [ "$REPOS_FAILED" = no-existe ]
   repos_next_steps
-  [[ "$DEV_SETUP_NEXT_STEPS" == *"Repos sin clonar (no-existe)"* ]]
+  [[ "$DEV_SETUP_NEXT_STEPS" == *"Repos sin clonar (no-existe)"* ]] || false
 }
 
 @test "ignora lineas con columnas de mas, destino relativo o URL que empieza con guion" {
@@ -78,7 +78,7 @@ make_origin() {
   printf '%s ~/Projects/a\n' "$ORIGIN/app-a" >"$DEV_SETUP_REPOS"
   DEV_SETUP_DRY_RUN=1 run repos_install
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"*"git clone"* ]]
+  [[ "$output" == *"[dry-run]"*"git clone"* ]] || false
   [ ! -e "$HOME/Projects/a" ]
 }
 
@@ -89,9 +89,9 @@ make_origin() {
   git clone --quiet "$ORIGIN/app-a" "$HOME/Projects/a"
   run repos_doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"a en $HOME/Projects/a"* ]]
-  [[ "$output" == *"b: falta clonar"* ]]
-  [[ "$output" == *"ocupado existe y no es un clon"* ]]
+  [[ "$output" == *"a en $HOME/Projects/a"* ]] || false
+  [[ "$output" == *"b: falta clonar"* ]] || false
+  [[ "$output" == *"ocupado existe y no es un clon"* ]] || false
   [ ! -e "$HOME/Projects/b" ]
 }
 

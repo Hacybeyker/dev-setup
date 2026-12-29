@@ -9,12 +9,12 @@ setup() {
 @test "doctor clasifica cada herramienta del Brewfile" {
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"tool-managed (Homebrew)"* ]]
-  [[ "$output" == *"tool-external: instalado fuera de Homebrew"* ]]
-  [[ "$output" == *"tool-missing: falta"* ]]
-  [[ "$output" == *"app-external: instalado fuera de Homebrew"* ]]
-  [[ "$output" == *"jdk-external: ya hay un JDK 17 fuera de Homebrew, se respeta"* ]]
-  [[ "$output" == *"app-optional: grupo ai-local desactivado"* ]]
+  [[ "$output" == *"tool-managed (Homebrew)"* ]] || false
+  [[ "$output" == *"tool-external: instalado fuera de Homebrew"* ]] || false
+  [[ "$output" == *"tool-missing: falta"* ]] || false
+  [[ "$output" == *"app-external: instalado fuera de Homebrew"* ]] || false
+  [[ "$output" == *"jdk-external: ya hay un JDK 17 fuera de Homebrew, se respeta"* ]] || false
+  [[ "$output" == *"app-optional: grupo ai-local desactivado"* ]] || false
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -34,7 +34,7 @@ setup() {
 @test "bootstrap --dry-run anuncia la instalacion sin hacerla" {
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"*"install tool-missing"* ]]
+  [[ "$output" == *"[dry-run]"*"install tool-missing"* ]] || false
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -46,8 +46,8 @@ setup() {
   grep -qx 'brew upgrade --formula tool-managed' "$FAKE_LOG"
   [ "$(grep -c 'brew upgrade --cask' "$FAKE_LOG")" -eq 0 ]
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
-  [[ "$output" == *"tool-missing: falta"* ]]
-  [[ "$output" == *"Actualizado:"$'\n'"      tool-managed 1.0 → 2.0"* ]]
+  [[ "$output" == *"tool-missing: falta"* ]] || false
+  [[ "$output" == *"Actualizado:"$'\n'"      tool-managed 1.0 → 2.0"* ]] || false
 }
 
 @test "update no le pide a Homebrew actualizar lo que ya esta al dia" {
@@ -55,7 +55,7 @@ setup() {
   [ "$status" -eq 0 ]
   grep -qx 'brew outdated --formula --quiet tool-managed' "$FAKE_LOG"
   [ "$(grep -c 'brew upgrade' "$FAKE_LOG")" -eq 0 ]
-  [[ "$output" == *"Revisado (se actualizó si había versión nueva):"$'\n'"      tool-managed"* ]]
+  [[ "$output" == *"Revisado (se actualizó si había versión nueva):"$'\n'"      tool-managed"* ]] || false
 }
 
 @test "bootstrap corre un solo brew update, antes de instalar, con su salida en el log" {
@@ -63,6 +63,20 @@ setup() {
   [ "$status" -eq 0 ]
   [ "$(grep -cx 'brew update' "$FAKE_LOG")" -eq 1 ]
   [ "$(grep -n 'brew update' "$FAKE_LOG" | cut -d: -f1)" -lt "$(grep -n 'brew install' "$FAKE_LOG" | head -n 1 | cut -d: -f1)" ]
+}
+
+@test "brewfile_jdk no falla aunque haya muchas entradas despues del JDK" {
+  load_libs
+  set -o pipefail
+  # Más de lo que cabe en un pipe: si awk no lee todo, brewfile_entries falla siempre y no a veces.
+  {
+    printf 'cask "un-jdk"  # jdk: 21\n'
+    for ((i = 0; i < 3000; i++)); do printf 'brew "herramienta-con-un-nombre-largo-%s"  # bin: x\n' "$i"; done
+  } >"$BATS_TEST_TMPDIR/Brewfile"
+  DEV_SETUP_BREWFILE="$BATS_TEST_TMPDIR/Brewfile"
+  run brewfile_jdk
+  [ "$status" -eq 0 ]
+  [ "$output" = 21 ]
 }
 
 @test "si brew install falla, avisa y sigue con lo demas" {
@@ -75,10 +89,10 @@ esac
 exit 0
 STUB
   run "$DEV_SETUP" bootstrap
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo instalar tool-missing con Homebrew; se sigue con lo demás"* ]]
-  [[ "$output" == *"Falló:"$'\n'"      tool-missing: falló brew install tool-missing"* ]]
-  [[ "$output" == *"==> Shell"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"No se pudo instalar tool-missing con Homebrew; se sigue con lo demás"* ]] || false
+  [[ "$output" == *"Falló:"$'\n'"      tool-missing: falló brew install tool-missing"* ]] || false
+  [[ "$output" == *"==> Shell"* ]] || false
 }
 
 @test "dev-setup corre Homebrew sin auto update, limpieza, consejos ni confirmaciones" {
@@ -95,7 +109,7 @@ STUB
 @test "un JDK de otra version no pasa por el del Brewfile: falta y se instala" {
   export FAKE_JDKS="11"
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"jdk-external: falta"* ]]
+  [[ "$output" == *"jdk-external: falta"* ]] || false
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
   grep -qx 'brew install --cask jdk-external' "$FAKE_LOG"
@@ -112,37 +126,37 @@ STUB
 @test "bootstrap nombra el JDK que ya existe, no la cask que no instala" {
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"JDK 17 ya está instalado fuera de Homebrew: se respeta y no se instala jdk-external"* ]]
-  [[ "$output" == *"      JDK 17 (fuera de Homebrew)"* ]]
+  [[ "$output" == *"JDK 17 ya está instalado fuera de Homebrew: se respeta y no se instala jdk-external"* ]] || false
+  [[ "$output" == *"      JDK 17 (fuera de Homebrew)"* ]] || false
 }
 
 @test "el bloque del shell solo exporta JAVA_HOME si hay un JDK de esa version" {
   load_libs
-  [[ "$(base_shell)" == *'/usr/libexec/java_home -F -v 17 >/dev/null 2>&1; then export JAVA_HOME="$(/usr/libexec/java_home -F -v 17)"'* ]]
+  [[ "$(base_shell)" == *'/usr/libexec/java_home -F -v 17 >/dev/null 2>&1; then export JAVA_HOME="$(/usr/libexec/java_home -F -v 17)"'* ]] || false
 }
 
 @test "al instalar de un tap ajeno a Homebrew avisa en que se confia" {
   use_kotlin_lsp_brewfile
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"kotlin-lsp viene del tap JetBrains/utils, ajeno a Homebrew"* ]]
+  [[ "$output" == *"kotlin-lsp viene del tap JetBrains/utils, ajeno a Homebrew"* ]] || false
 }
 
 @test "base_verify lista los comandos de lo que se elige del Brewfile" {
   load_libs
   run base_verify
-  [[ "$output" == *"brew --version"* ]]
-  [[ "$output" == *"tool-managed-bin --version"* ]]
-  [[ "$output" == *"java -version"* ]]
-  [[ "$output" != *"App Optional"* ]]
+  [[ "$output" == *"brew --version"* ]] || false
+  [[ "$output" == *"tool-managed-bin --version"* ]] || false
+  [[ "$output" == *"java -version"* ]] || false
+  [[ "$output" != *"App Optional"* ]] || false
 }
 
 @test "sin Homebrew, bootstrap --dry-run muestra su instalador oficial" {
   rm "$STUBS/brew"
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"* ]]
-  [[ "$output" == *"brew install tool-missing"* ]]
+  [[ "$output" == *"raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"* ]] || false
+  [[ "$output" == *"brew install tool-missing"* ]] || false
 }
 
 @test "con Homebrew pero sin Command Line Tools, bootstrap las pide y se detiene" {
@@ -157,9 +171,9 @@ STUB
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
   [ "$(readlink "$HOME/.local/bin/dev-setup")" = "$REPO_ROOT/bin/dev-setup" ]
-  [[ "$output" == *"Comando dev-setup en $HOME/.local/bin/dev-setup"* ]]
+  [[ "$output" == *"Comando dev-setup en $HOME/.local/bin/dev-setup"* ]] || false
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"Comando dev-setup en $HOME/.local/bin/dev-setup"* ]]
+  [[ "$output" == *"Comando dev-setup en $HOME/.local/bin/dev-setup"* ]] || false
 }
 
 @test "bootstrap no reemplaza un ~/.local/bin/dev-setup ajeno" {
@@ -168,7 +182,7 @@ STUB
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
   [ "$(cat "$HOME/.local/bin/dev-setup")" = mio ]
-  [[ "$output" == *"no apunta a este repo"* ]]
+  [[ "$output" == *"no apunta a este repo"* ]] || false
 }
 
 @test "cada entrada del Brewfile real indica como detectarla fuera de Homebrew" {
@@ -196,7 +210,7 @@ STUB
   rm "$STUBS/brew"
   run "$DEV_SETUP" bootstrap --yes
   [ "$status" -eq 1 ]
-  [[ "$output" == *"No se pudo descargar"*"Homebrew/install"*"No se pudo instalar Homebrew"* ]]
+  [[ "$output" == *"No se pudo descargar"*"Homebrew/install"*"No se pudo instalar Homebrew"* ]] || false
 }
 
 @test "bootstrap instala kotlin-lsp de JetBrains con Homebrew y la segunda vez no lo reinstala" {
@@ -208,7 +222,7 @@ STUB
   export FAKE_BREW_FORMULAE="JetBrains/utils/kotlin-lsp"
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"JetBrains/utils/kotlin-lsp ya está (Homebrew)"* ]]
+  [[ "$output" == *"JetBrains/utils/kotlin-lsp ya está (Homebrew)"* ]] || false
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -219,7 +233,7 @@ exit 0
 STUB
   run "$DEV_SETUP" bootstrap
   [ "$status" -eq 0 ]
-  [[ "$output" == *"JetBrains/utils/kotlin-lsp ya está instalado fuera de Homebrew: se respeta"* ]]
+  [[ "$output" == *"JetBrains/utils/kotlin-lsp ya está instalado fuera de Homebrew: se respeta"* ]] || false
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -238,7 +252,7 @@ STUB
   printf 'DEV_SETUP_CLAUDE=0\n' >"$DEV_SETUP_LOCAL_ENV"
   run "$DEV_SETUP" update
   [ "$status" -eq 0 ]
-  [[ "$output" != *"kotlin-lsp: falta"* ]]
+  [[ "$output" != *"kotlin-lsp: falta"* ]] || false
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
 }
 

@@ -127,8 +127,9 @@ brew_entry_tap() {
   esac
 }
 
-# Versión de JDK que pide el Brewfile para la terminal (su entrada con # jdk:), o nada.
-brewfile_jdk() { brewfile_entries | awk -F'|' '$4 == "jdk" { print $5; exit }'; }
+# Versión de JDK que pide el Brewfile para la terminal (su entrada con # jdk:), o nada. awk lee todo, sin exit: si
+# cierra el pipe antes de tiempo, brewfile_entries falla al escribir y, con pipefail, también esta función.
+brewfile_jdk() { brewfile_entries | awk -F'|' '$4 == "jdk" && !found++ { print $5 }'; }
 
 # brew_item_status <tipo> <nombre> <detección> <valor>: imprime managed, external o missing.
 brew_item_status() {
@@ -150,7 +151,8 @@ base_ensure_homebrew() {
     ok "Homebrew: $brew"
     summary_add ya "Homebrew"
     if ! has_clt; then
-      run_cmd xcode-select --install
+      # Falla si la ventana ya estaba abierta: igual hay que esperar a que termine.
+      run_cmd xcode-select --install || true
       is_dry_run || die "Termina de instalar las Command Line Tools (se abrió una ventana) y vuelve a correr dev-setup bootstrap"
     fi
     return 0
@@ -218,8 +220,12 @@ base_ensure_cli_link() {
     warn "$link ya existe y no apunta a este repo: no lo toco"
     summary_add ya "$link (no es de este repo: no se tocó)"
   else
-    run_cmd mkdir -p "$(dirname "$link")"
-    run_cmd ln -s "$target" "$link"
+    if ! run_cmd mkdir -p "$(dirname "$link")" || ! run_cmd ln -s "$target" "$link"; then
+      error "No se pudo crear $link"
+      summary_add fallo "comando dev-setup: no se pudo crear $(display_path "$link")"
+      next_step "Revisa los permisos de $(display_path "$(dirname "$link")") y vuelve a correr dev-setup bootstrap"
+      return 0
+    fi
     is_dry_run || ok "Comando dev-setup en $link"
     summary_add configurado "comando dev-setup en ~/.local/bin"
   fi
@@ -279,9 +285,10 @@ base_install() {
 }
 
 # Actualiza solo lo que Homebrew gestiona y está en el Brewfile. En el resumen, lo que cambió de versión
-# queda como actualizado y lo demás, como revisado.
+# queda como actualizado; lo que tenía versión nueva y no cambió porque brew falló, como falla; y lo demás, como
+# revisado.
 base_update() {
-  local brew kind name group htype hvalue formulae="" casks="" managed="" missing="" before after label
+  local brew kind name group htype hvalue formulae="" casks="" managed="" missing="" failed="" before after label
   section "Herramientas (Brewfile)"
   if ! brew="$(brew_cmd)"; then
     warn "Falta Homebrew: corre dev-setup bootstrap"
@@ -315,15 +322,24 @@ base_update() {
   # shellcheck disable=SC2086
   casks="$(brew_outdated "$brew" --cask $casks)"
   # shellcheck disable=SC2086
-  [ -z "$formulae" ] || run_cmd "$brew" upgrade --formula $formulae || warn "brew upgrade falló para alguna fórmula"
+  if [ -n "$formulae" ] && ! run_cmd "$brew" upgrade --formula $formulae; then
+    warn "brew upgrade falló para alguna fórmula"
+    failed="$formulae"
+  fi
   # Las casks que se actualizan solas (como Toolbox) las salta Homebrew.
   # shellcheck disable=SC2086
-  [ -z "$casks" ] || run_cmd "$brew" upgrade --cask $casks || warn "brew upgrade falló para alguna cask"
+  if [ -n "$casks" ] && ! run_cmd "$brew" upgrade --cask $casks; then
+    warn "brew upgrade falló para alguna cask"
+    failed="$failed $casks"
+  fi
   after="$(for name in $managed; do brew_item_version "$brew" "${name%%:*}" "${name#*:}"; done)"
   while IFS='|' read -r kind name; do
     [ -z "$name" ] || summary_add "$kind" "$name"
-  done < <(awk 'NR == FNR { old[$1] = $0; next }
-    NF { if (($1 in old) && old[$1] != $0) print "actualizado|" old[$1] " → " $NF; else print "revisado|" $1 }' \
+  done < <(awk -v failed=" $failed " 'NR == FNR { old[$1] = $0; next }
+    !NF { next }
+    ($1 in old) && old[$1] != $0 { print "actualizado|" old[$1] " → " $NF; next }
+    index(failed, " " $1 " ") { print "fallo|" $1 ": no se pudo actualizar con Homebrew (sigue en " $NF ")"; next }
+    { print "revisado|" $1 }' \
     <(printf '%s\n' "$before") <(printf '%s\n' "$after"))
 }
 

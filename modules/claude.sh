@@ -79,7 +79,8 @@ claude_ensure_settings() {
   file="$(claude_settings_path)"
   if [ -f "$file" ] && ! jq -e . "$file" >/dev/null 2>&1; then
     error "$file no es JSON válido: no lo toco"
-    summary_add fallo "$file no es JSON válido (no se tocó)"
+    summary_add fallo "$(display_path "$file") no es JSON válido (no se tocó)"
+    next_step "Corrige el JSON de $(display_path "$file") y vuelve a correr dev-setup bootstrap"
     return 0
   fi
   if claude_settings_up_to_date; then
@@ -90,7 +91,7 @@ claude_ensure_settings() {
   [ -d "$(dirname "$file")" ] || run_cmd mkdir -p "$(dirname "$file")"
   new="$(new_temp_file)"
   claude_merged_settings | jq . >"$new"
-  apply_file_change "$file" "$new"
+  apply_file_change "$file" "$new" || return 0
   is_dry_run && return 0
   if claude_settings_up_to_date; then
     summary_add configurado "configuración de Claude Code (settings.json)"
@@ -212,10 +213,11 @@ claude_configure() {
   claude_ensure_settings
 }
 
-claude_version() { "$1" --version </dev/null 2>/dev/null | head -n 1 | awk '{ print $1 }'; }
+# Versión de Claude Code, o nada si no arranca.
+claude_version() { { "$1" --version </dev/null 2>/dev/null || true; } | awk 'NR == 1 { print $1 }'; }
 
 claude_update() {
-  local claude cask markets installed name source group id before after
+  local claude cask markets installed name source group id before after failed=0 plugins_failed=0
   section "Claude Code"
   if ! claude="$(claude_cmd)"; then
     warn "Falta Claude Code"
@@ -226,14 +228,19 @@ claude_update() {
   if cask="$(claude_brew_cask)"; then
     # Solo si hay versión nueva: si ya está al día, brew upgrade solo da un aviso.
     if [ -n "$(brew_outdated "$(brew_cmd)" --cask "$cask")" ]; then
-      run_cmd "$(brew_cmd)" upgrade --cask "$cask" || warn "No se pudo actualizar Claude Code con Homebrew"
+      run_cmd "$(brew_cmd)" upgrade --cask "$cask" || failed=1
     fi
   else
-    run_cmd "$claude" update </dev/null || warn "claude update falló"
+    run_cmd "$claude" update </dev/null || failed=1
   fi
   after="$(claude_version "$claude")"
-  if [ -n "$before" ] && [ "$before" != "$after" ]; then
+  # Sin versión, no arranca: no es una actualización, aunque claude update haya terminado bien.
+  [ -n "$after" ] || failed=1
+  if [ -n "$before" ] && [ -n "$after" ] && [ "$before" != "$after" ]; then
     summary_add actualizado "Claude Code $before → $after"
+  elif [ "$failed" = 1 ]; then
+    warn "No se pudo actualizar Claude Code"
+    summary_add fallo "Claude Code: no se pudo actualizar"
   else
     summary_add revisado "Claude Code"
   fi
@@ -247,6 +254,7 @@ claude_update() {
       ok "Marketplace $name revisado"
     else
       warn "No se pudo actualizar el marketplace $name: el detalle está en el log"
+      summary_add fallo "marketplace $name: no se pudo actualizar"
     fi
   done 3< <(list_entries "$(claude_data_dir)/marketplaces.txt")
   installed="$(claude_installed_plugins "$claude" || true)"
@@ -259,9 +267,15 @@ claude_update() {
       ok "$id revisado"
     else
       warn "No se pudo actualizar $id: el detalle está en el log"
+      summary_add fallo "plugin $id: no se pudo actualizar"
+      plugins_failed=1
     fi
   done 3< <(list_entries "$(claude_data_dir)/plugins.txt")
-  summary_add revisado "plugins de Claude Code"
+  if [ "$plugins_failed" = 0 ]; then
+    summary_add revisado "plugins de Claude Code"
+  else
+    summary_add revisado "los demás plugins de Claude Code"
+  fi
 }
 
 claude_verify() { printf '%s\n' 'claude --version'; }

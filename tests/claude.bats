@@ -10,14 +10,14 @@ setup() {
 @test "doctor muestra Claude Code, marketplaces y plugins" {
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Claude Code 2.1.300 (Claude Code)"* ]]
-  [[ "$output" == *"✔ Marketplace market-installed"* ]]
-  [[ "$output" == *"Marketplace market-missing: falta"* ]]
-  [[ "$output" == *"Marketplace market-optional: grupo terminal desactivado"* ]]
-  [[ "$output" == *"✔ plugin-installed@market-installed"* ]]
-  [[ "$output" == *"plugin-missing@market-installed: falta"* ]]
-  [[ "$output" == *"plugin-optional@market-optional: grupo terminal desactivado"* ]]
-  [[ "$output" != *"engineering"* ]]
+  [[ "$output" == *"Claude Code 2.1.300 (Claude Code)"* ]] || false
+  [[ "$output" == *"✔ Marketplace market-installed"* ]] || false
+  [[ "$output" == *"Marketplace market-missing: falta"* ]] || false
+  [[ "$output" == *"Marketplace market-optional: grupo terminal desactivado"* ]] || false
+  [[ "$output" == *"✔ plugin-installed@market-installed"* ]] || false
+  [[ "$output" == *"plugin-missing@market-installed: falta"* ]] || false
+  [[ "$output" == *"plugin-optional@market-optional: grupo terminal desactivado"* ]] || false
+  [[ "$output" != *"engineering"* ]] || false
 }
 
 @test "bootstrap agrega solo los marketplaces y plugins que faltan, en scope user" {
@@ -39,7 +39,7 @@ setup() {
 @test "bootstrap --dry-run no instala plugins" {
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"[dry-run]"*"plugin install plugin-missing@market-installed --scope user"* ]]
+  [[ "$output" == *"[dry-run]"*"plugin install plugin-missing@market-installed --scope user"* ]] || false
   [ "$(grep -cE 'claude plugin (install|marketplace add)' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -47,7 +47,7 @@ setup() {
   rm "$STUBS/claude"
   run "$DEV_SETUP" bootstrap --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"claude.ai/install.sh"* ]]
+  [[ "$output" == *"claude.ai/install.sh"* ]] || false
 }
 
 @test "update actualiza Claude Code y solo los plugins de la lista" {
@@ -57,7 +57,7 @@ setup() {
   grep -qx 'claude plugin marketplace update market-installed' "$FAKE_LOG"
   grep -qx 'claude plugin update plugin-installed@market-installed' "$FAKE_LOG"
   [ "$(grep -c 'claude plugin update' "$FAKE_LOG")" -eq 1 ]
-  [[ "$output" == *"plugin-missing@market-installed: falta"* ]]
+  [[ "$output" == *"plugin-missing@market-installed: falta"* ]] || false
 }
 
 @test "update actualiza con Homebrew un Claude Code instalado con su cask" {
@@ -73,7 +73,7 @@ setup() {
   run "$DEV_SETUP" update
   [ "$status" -eq 0 ]
   [ "$(grep -c 'brew upgrade --cask claude-code' "$FAKE_LOG")" -eq 0 ]
-  [[ "$output" == *"plugin-installed@market-installed revisado"* ]]
+  [[ "$output" == *"plugin-installed@market-installed revisado"* ]] || false
 }
 
 @test "bootstrap --yes crea settings.json con la atribucion vacia y las carpetas de skills" {
@@ -108,7 +108,7 @@ setup() {
   cmp "$SETTINGS" "$BATS_TEST_TMPDIR/first"
   [ "$(find "$HOME/.claude" -name 'settings.json.bak-*' | wc -l | tr -d ' ')" -eq 0 ]
   run "$DEV_SETUP" doctor
-  [[ "$output" == *"tiene la configuración de dev-setup"* ]]
+  [[ "$output" == *"tiene la configuración de dev-setup"* ]] || false
 }
 
 @test "un settings.json con formato distinto pero el mismo contenido no se reescribe" {
@@ -122,8 +122,8 @@ setup() {
   mkdir -p "$HOME/.claude"
   printf '{ roto\n' >"$SETTINGS"
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"no es JSON válido"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no es JSON válido"* ]] || false
   [ "$(cat "$SETTINGS")" = "{ roto" ]
   grep -q 'claude plugin install' "$FAKE_LOG"
 }
@@ -145,11 +145,11 @@ setup() {
 @test "las listas reales de Claude Code son validas" {
   load_libs
   while read -r id group; do
-    [[ "$id" == *@* ]]
+    [[ "$id" == *@* ]] || false
     [ -z "$group" ] || is_group "$group"
   done < <(list_entries "$REPO_ROOT/claude/plugins.txt")
   while read -r name source group; do
-    [[ "$source" == */* ]]
+    [[ "$source" == */* ]] || false
     [ -z "$group" ] || is_group "$group"
   done < <(list_entries "$REPO_ROOT/claude/marketplaces.txt")
   jq -e . "$REPO_ROOT/claude/settings.json"
@@ -161,22 +161,22 @@ setup() {
   export FAKE_CLAUDE_STRICT_STDIN=1
   run claude_install_plugins <"$BATS_TEST_TMPDIR/stdin"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Marketplace market-installed"* ]]
-  [[ "$output" == *"plugin-installed@market-installed"* ]]
+  [[ "$output" == *"Marketplace market-installed"* ]] || false
+  [[ "$output" == *"plugin-installed@market-installed"* ]] || false
   run accounts_doctor <"$BATS_TEST_TMPDIR/stdin"
-  [[ "$output" == *"✔ Claude Code"* ]]
+  [[ "$output" == *"✔ Claude Code"* ]] || false
 }
 
 @test "si no se puede descargar Claude Code, bootstrap salta sus plugins y sigue" {
   rm "$STUBS/claude"
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"No se pudo descargar https://claude.ai/install.sh"* ]]
-  [[ "$output" == *"Sin Claude Code se saltan su configuración y sus plugins"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"No se pudo descargar https://claude.ai/install.sh"* ]] || false
+  [[ "$output" == *"Sin Claude Code se saltan su configuración y sus plugins"* ]] || false
   [ "$(grep -c 'plugin install' "$FAKE_LOG")" -eq 0 ]
   [ ! -e "$HOME/.claude/settings.json" ]
-  [[ "$output" == *"==> Shell"* ]]
-  [[ "$output" == *"Lo que te toca"*"brew install --cask claude-code"* ]]
+  [[ "$output" == *"==> Shell"* ]] || false
+  [[ "$output" == *"Lo que te toca"*"brew install --cask claude-code"* ]] || false
   [ "$(grep -c 'brew install --cask claude-code' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -188,8 +188,8 @@ echo "curl: (22) The requested URL returned error: 403" >&2
 exit 22
 STUB
   run "$DEV_SETUP" bootstrap --yes
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"Falló:"*"      Claude Code: claude.ai rechazó la descarga (HTTP 403): puede que tu red o un proxy lo bloquee"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Falló:"*"      Claude Code: claude.ai rechazó la descarga (HTTP 403): puede que tu red o un proxy lo bloquee"* ]] || false
 }
 
 @test "sin el grupo claude no instala ni configura Claude Code" {
@@ -198,7 +198,7 @@ STUB
   [ "$status" -eq 0 ]
   [ "$(grep -c 'claude.ai' "$FAKE_LOG")" -eq 0 ]
   [ ! -e "$HOME/.claude/settings.json" ]
-  [[ "$output" != *"claude auth login"* ]]
+  [[ "$output" != *"claude auth login"* ]] || false
 }
 
 # with_kotlin_lsp_plugin: la lista de plugins de prueba con kotlin-lsp atado a su grupo, como en la real, y el
@@ -224,9 +224,9 @@ with_kotlin_lsp_plugin() {
   with_kotlin_lsp_plugin
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"kotlin-lsp@market-installed: falta"* ]]
-  [[ "$output" == *"kotlin-lsp@market-installed necesita kotlin-lsp y no está en el PATH: instálalo con brew install JetBrains/utils/kotlin-lsp o dev-setup bootstrap --with kotlin-lsp"* ]]
-  [[ "$output" != *"claude plugin disable"* ]]
+  [[ "$output" == *"kotlin-lsp@market-installed: falta"* ]] || false
+  [[ "$output" == *"kotlin-lsp@market-installed necesita kotlin-lsp y no está en el PATH: instálalo con brew install JetBrains/utils/kotlin-lsp o dev-setup bootstrap --with kotlin-lsp"* ]] || false
+  [[ "$output" != *"claude plugin disable"* ]] || false
   [ "$(grep -c 'brew install' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -237,8 +237,8 @@ exit 0
 STUB
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"✔ kotlin-lsp en $STUBS/kotlin-lsp (lo usa kotlin-lsp@market-installed)"* ]]
-  [[ "$output" != *"necesita kotlin-lsp"* ]]
+  [[ "$output" == *"✔ kotlin-lsp en $STUBS/kotlin-lsp (lo usa kotlin-lsp@market-installed)"* ]] || false
+  [[ "$output" != *"necesita kotlin-lsp"* ]] || false
 }
 
 @test "sin el grupo kotlin-lsp, doctor avisa si el plugin sigue activo sin el binario" {
@@ -246,8 +246,8 @@ STUB
   export FAKE_CLAUDE_PLUGINS="plugin-installed@market-installed kotlin-lsp@market-installed"
   run "$DEV_SETUP" doctor --without kotlin-lsp
   [ "$status" -eq 0 ]
-  [[ "$output" == *"kotlin-lsp@market-installed: grupo kotlin-lsp desactivado"* ]]
-  [[ "$output" == *"kotlin-lsp@market-installed necesita kotlin-lsp y no está en el PATH: instálalo con brew install JetBrains/utils/kotlin-lsp o dev-setup bootstrap --with kotlin-lsp; o desactiva el plugin con claude plugin disable kotlin-lsp@market-installed"* ]]
+  [[ "$output" == *"kotlin-lsp@market-installed: grupo kotlin-lsp desactivado"* ]] || false
+  [[ "$output" == *"kotlin-lsp@market-installed necesita kotlin-lsp y no está en el PATH: instálalo con brew install JetBrains/utils/kotlin-lsp o dev-setup bootstrap --with kotlin-lsp; o desactiva el plugin con claude plugin disable kotlin-lsp@market-installed"* ]] || false
   [ "$(grep -cE 'claude plugin (install|disable)' "$FAKE_LOG")" -eq 0 ]
 }
 
@@ -255,18 +255,18 @@ STUB
   with_kotlin_lsp_plugin
   run "$DEV_SETUP" doctor --without kotlin-lsp
   [ "$status" -eq 0 ]
-  [[ "$output" == *"kotlin-lsp@market-installed: grupo kotlin-lsp desactivado"* ]]
-  [[ "$output" != *"necesita kotlin-lsp"* ]]
+  [[ "$output" == *"kotlin-lsp@market-installed: grupo kotlin-lsp desactivado"* ]] || false
+  [[ "$output" != *"necesita kotlin-lsp"* ]] || false
   export FAKE_CLAUDE_PLUGINS="kotlin-lsp@market-installed" FAKE_CLAUDE_DISABLED_PLUGINS="kotlin-lsp@market-installed"
   run "$DEV_SETUP" doctor --without kotlin-lsp
   [ "$status" -eq 0 ]
-  [[ "$output" != *"necesita kotlin-lsp"* ]]
+  [[ "$output" != *"necesita kotlin-lsp"* ]] || false
 }
 
 @test "doctor no busca kotlin-lsp si el plugin no esta en la lista" {
   run "$DEV_SETUP" doctor
   [ "$status" -eq 0 ]
-  [[ "$output" != *"necesita kotlin-lsp"* ]]
+  [[ "$output" != *"necesita kotlin-lsp"* ]] || false
 }
 
 @test "cada plugin real que necesita un comando va con el grupo que lo instala" {

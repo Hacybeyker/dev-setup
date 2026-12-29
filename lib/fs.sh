@@ -14,15 +14,23 @@ backup_file() {
     dest="$base-$n"
     n=$((n + 1))
   done
-  run_cmd cp -p "$file" "$dest"
+  run_cmd cp -p "$file" "$dest" || return 1
   info "Respaldo: $dest"
+}
+
+# cat_whole_lines <archivo>: su contenido, con un salto de línea al final si no lo tenía. Sin él, lo que se
+# agregue después queda pegado a la última línea.
+cat_whole_lines() {
+  cat "$1"
+  [ -z "$(tail -c 1 "$1")" ] || printf '\n'
 }
 
 # ensure_block <archivo> <id> <contenido>: escribe o actualiza el bloque
 #   # >>> <id> >>>
 #   <contenido>
 #   # <<< <id> <<<
-# sin tocar el resto del archivo. Los cambios pasan por apply_file_change.
+# sin tocar el resto del archivo. Los cambios pasan por apply_file_change. Si no se puede, lo anota como falla y
+# devuelve 1.
 ensure_block() {
   local file="$1" id="$2" content="$3"
   local begin="# >>> $id >>>" end="# <<< $id <<<"
@@ -33,6 +41,8 @@ ensure_block() {
   fi
   if [ "$begins" != "$ends" ] || [ "$begins" -gt 1 ]; then
     error "$file: el bloque '$id' está incompleto o repetido; corrígelo a mano"
+    summary_add fallo "$(display_path "$file"): el bloque '$id' está incompleto o repetido (no se tocó)"
+    next_step "Corrige $(display_path "$file"): debe tener una sola línea '$begin' y, después, una sola '$end' (o ninguna de las dos). Luego vuelve a correr dev-setup bootstrap"
     return 1
   fi
 
@@ -47,8 +57,7 @@ ensure_block() {
     ' "$file" >"$new"
   else
     if [ -s "$file" ]; then
-      cat "$file" >"$new"
-      [ -z "$(tail -c 1 "$file")" ] || printf '\n' >>"$new"
+      cat_whole_lines "$file" >"$new"
       printf '\n' >>"$new"
     fi
     cat "$block" >>"$new"
@@ -58,7 +67,8 @@ ensure_block() {
 }
 
 # apply_file_change <archivo> <nuevo>: reemplaza el archivo por el contenido de <nuevo> si cambió.
-# Muestra el diff, respeta --dry-run, pide confirmación y respalda. Siempre borra <nuevo>.
+# Muestra el diff, respeta --dry-run, pide confirmación y respalda. Siempre borra <nuevo>. Si no se puede respaldar
+# o escribir, deja el archivo como estaba, lo anota como falla y devuelve 1; un cambio rechazado no es una falla.
 # Escribe a través de enlaces simbólicos y conserva los permisos del archivo.
 apply_file_change() {
   local file="$1" new="$2"
@@ -86,8 +96,13 @@ apply_file_change() {
     next_step "Quedó sin aplicar el cambio en $(display_path "$file"): vuelve a correr dev-setup bootstrap y acéptalo (sin terminal, con --yes)"
     return 0
   fi
-  backup_file "$file"
-  run_cmd cp "$new" "$file"
+  if ! backup_file "$file" || ! run_cmd cp "$new" "$file"; then
+    rm -f "$new"
+    error "No se pudo escribir $file"
+    summary_add fallo "$(display_path "$file"): no se pudo escribir"
+    next_step "Revisa los permisos de $(display_path "$file") y vuelve a correr dev-setup bootstrap"
+    return 1
+  fi
   rm -f "$new"
   ok "$file actualizado"
 }
