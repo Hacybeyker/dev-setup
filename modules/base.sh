@@ -127,8 +127,9 @@ brew_entry_tap() {
   esac
 }
 
-# Versión de JDK que pide el Brewfile para la terminal (su entrada con # jdk:), o nada.
-brewfile_jdk() { brewfile_entries | awk -F'|' '$4 == "jdk" { print $5; exit }'; }
+# Versión de JDK que pide el Brewfile para la terminal (su entrada con # jdk:), o nada. awk lee todo, sin exit: si
+# cierra el pipe antes de tiempo, brewfile_entries falla al escribir y, con pipefail, también esta función.
+brewfile_jdk() { brewfile_entries | awk -F'|' '$4 == "jdk" && !found++ { print $5 }'; }
 
 # brew_item_status <tipo> <nombre> <detección> <valor>: imprime managed, external o missing.
 brew_item_status() {

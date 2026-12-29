@@ -65,6 +65,20 @@ setup() {
   [ "$(grep -n 'brew update' "$FAKE_LOG" | cut -d: -f1)" -lt "$(grep -n 'brew install' "$FAKE_LOG" | head -n 1 | cut -d: -f1)" ]
 }
 
+@test "brewfile_jdk no falla aunque haya muchas entradas despues del JDK" {
+  load_libs
+  set -o pipefail
+  # Más de lo que cabe en un pipe: si awk no lee todo, brewfile_entries falla siempre y no a veces.
+  {
+    printf 'cask "un-jdk"  # jdk: 21\n'
+    for ((i = 0; i < 3000; i++)); do printf 'brew "herramienta-con-un-nombre-largo-%s"  # bin: x\n' "$i"; done
+  } >"$BATS_TEST_TMPDIR/Brewfile"
+  DEV_SETUP_BREWFILE="$BATS_TEST_TMPDIR/Brewfile"
+  run brewfile_jdk
+  [ "$status" -eq 0 ]
+  [ "$output" = 21 ]
+}
+
 @test "si brew install falla, avisa y sigue con lo demas" {
   make_stub brew <<'STUB'
 printf 'brew %s\n' "$*" >>"$FAKE_LOG"
