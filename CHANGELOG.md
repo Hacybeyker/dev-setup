@@ -6,6 +6,10 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- `doctor` termina con la lista de todos sus avisos, con la sección de cada uno. Su salida pasa de las 100 líneas y un aviso suelto en medio se perdía. Si se corta sin terminar, dice en qué paso y sale con 1.
+
 ### Changed
 
 - `bootstrap` y `update` terminan con código 1 si algo falló; antes terminaban con 0 aunque el resumen dijera "Falló". Si un script tuyo los corre, ahora se entera. `--help` lista los códigos de salida.

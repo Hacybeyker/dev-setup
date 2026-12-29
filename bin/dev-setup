@@ -127,12 +127,26 @@ require_macos() {
     die "dev-setup solo instala en macOS; en $(uname -s) usa doctor o --dry-run"
 }
 
+# doctor sale con 0 aunque falte algo; si se corta sin terminar, lo dice y sale con 1.
+on_doctor_exit() {
+  local status=$?
+  trap - EXIT
+  [ "$status" -ne 130 ] || exit 130
+  error "doctor se detuvo en el paso '$DEV_SETUP_STEP' sin terminar: es un error de dev-setup"
+  exit 1
+}
+
 cmd_doctor() {
+  DEV_SETUP_STEP="leer tus elecciones"
+  trap on_doctor_exit EXIT
   config_load
   config_apply_overrides
   config_warn_orphans
   run_modules doctor
+  DEV_SETUP_STEP=shell
   shell_doctor
+  print_warnings
+  trap - EXIT
 }
 
 # bootstrap y update nunca se cortan sin decir qué pasó. Un paso que falla lo anota y sigue con los demás; si algo

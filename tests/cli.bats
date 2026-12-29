@@ -90,3 +90,29 @@ setup() {
   [ "$status" -ne 2 ]
   [[ "$output" == *"==> dev-setup"* ]] || false
 }
+
+@test "doctor repite al final todos sus avisos, con su seccion" {
+  run "$DEV_SETUP" doctor
+  [ "$status" -eq 0 ]
+  result="${output##*==> Resultado}"
+  [[ "$result" == *" avisos:"*"⚠ Herramientas (Brewfile): tool-missing: falta"*"⚠ Shell ($HOME/.zshrc): Falta el bloque de dev-setup"* ]] || false
+  body="${output%%==> Resultado*}"
+  [ "$(grep -c '⚠' <<<"$result")" -eq "$(grep -c '⚠' <<<"$body")" ]
+}
+
+@test "si doctor se corta, dice en que paso y sale con 1" {
+  cp -R "$REPO_ROOT/bin" "$REPO_ROOT/lib" "$REPO_ROOT/modules" "$BATS_TEST_TMPDIR/"
+  printf 'repos_doctor() { return 7; }\n' >>"$BATS_TEST_TMPDIR/modules/repos.sh"
+  run "$BATS_TEST_TMPDIR/bin/dev-setup" doctor
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"doctor se detuvo en el paso 'repos' sin terminar"* ]] || false
+}
+
+@test "doctor sin avisos lo dice" {
+  load_libs
+  run print_warnings
+  [[ "$output" == *"✔ Sin avisos"* ]] || false
+  warn "uno solo" 2>/dev/null
+  run print_warnings
+  [[ "$output" == *"1 aviso:"*"⚠ uno solo"* ]] || false
+}
